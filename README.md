@@ -17,7 +17,7 @@ Main Container Types:
 Here is an example of what to add to your sensor section in configuration.yaml: 
  ```yaml
  - platform: srv
-   street: Storgatan 1A
+   street: Runstensvägen 1
    city: Handen
  ```
 
