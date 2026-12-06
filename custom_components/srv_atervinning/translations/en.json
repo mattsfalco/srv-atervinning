@@ -1,0 +1,187 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Find your address",
+        "description": "Type the address that SRV återvinning collects from, like on srvatervinning.se, or your customer number. Works in Botkyrka, Haninge, Huddinge, Nynäshamn, and Salem.",
+        "data": {
+          "query": "Address or customer number"
+        },
+        "data_description": {
+          "query": "The street and number, like Storgatan 1A. Add a comma and the town if the street exists in more than one, like Storgatan 1A, Handen. The customer number is on your invoice."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "description": "Type the new address, or your customer number. The calendar and the sensors of the address keep their entity IDs.",
+        "data": {
+          "query": "Address or customer number"
+        },
+        "data_description": {
+          "query": "The street and number, like Storgatan 1A. Add a comma and the town if the street exists in more than one, like Storgatan 1A, Handen. The customer number is on your invoice."
+        }
+      },
+      "address": {
+        "title": "Pick your address",
+        "description": "SRV knows {count} addresses for {query}. When two look alike, the customer number is in brackets.",
+        "data": {
+          "selection": "Address"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach srvatervinning.se. Try again in a while.",
+      "not_found": "SRV knows no address like this. Check the spelling, or use your customer number.",
+      "identical_addresses": "More than one property has this address. Use your customer number instead.",
+      "no_containers": "SRV has nothing scheduled at this address.",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This address is already set up",
+      "reconfigure_successful": "The address was changed"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SRV återvinning options",
+        "data": {
+          "pictures": "Show pictures of the containers"
+        },
+        "data_description": {
+          "pictures": "The sensors of the containers show a drawing of the bin, tank, or sack instead of an icon."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pickup_today": {
+        "name": "Pickup today"
+      },
+      "pickup_tomorrow": {
+        "name": "Pickup tomorrow"
+      }
+    },
+    "calendar": {
+      "pickups": {
+        "name": "Pickups"
+      }
+    },
+    "event": {
+      "schedule_changes": {
+        "name": "Schedule changes",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "container_added": "Container added",
+              "container_removed": "Container removed",
+              "schedule_changed": "Schedule changed"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "next_pickup": {
+        "name": "Next pickup"
+      },
+      "food_waste": {
+        "name": "Food waste"
+      },
+      "food_waste_container": {
+        "name": "Food waste ({container})"
+      },
+      "residual_waste": {
+        "name": "Residual waste"
+      },
+      "residual_waste_container": {
+        "name": "Residual waste ({container})"
+      },
+      "food_and_residual_waste": {
+        "name": "Food and residual waste"
+      },
+      "food_and_residual_waste_container": {
+        "name": "Food and residual waste ({container})"
+      },
+      "paper_and_plastic_packaging": {
+        "name": "Paper and plastic packaging"
+      },
+      "paper_and_plastic_packaging_container": {
+        "name": "Paper and plastic packaging ({container})"
+      },
+      "glass_and_metal_packaging": {
+        "name": "Glass and metal packaging"
+      },
+      "glass_and_metal_packaging_container": {
+        "name": "Glass and metal packaging ({container})"
+      },
+      "garden_waste": {
+        "name": "Garden waste"
+      },
+      "garden_waste_container": {
+        "name": "Garden waste ({container})"
+      },
+      "four_compartment_bin_1": {
+        "name": "Four-compartment bin 1"
+      },
+      "four_compartment_bin_1_container": {
+        "name": "Four-compartment bin 1 ({container})"
+      },
+      "four_compartment_bin_2": {
+        "name": "Four-compartment bin 2"
+      },
+      "four_compartment_bin_2_container": {
+        "name": "Four-compartment bin 2 ({container})"
+      },
+      "sludge": {
+        "name": "Sludge emptying"
+      },
+      "sludge_container": {
+        "name": "Sludge emptying ({container})"
+      },
+      "grease": {
+        "name": "Grease trap"
+      },
+      "grease_container": {
+        "name": "Grease trap ({container})"
+      },
+      "latrine": {
+        "name": "Latrine"
+      },
+      "latrine_container": {
+        "name": "Latrine ({container})"
+      },
+      "other": {
+        "name": "{content}"
+      },
+      "other_container": {
+        "name": "{content} ({container})"
+      }
+    }
+  },
+  "selector": {
+    "event_kind": {
+      "options": {
+        "extra": "extra emptying",
+        "delivery": "new bin delivered",
+        "takeback": "old bin collected",
+        "other": "other job"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Could not read the schedule from srvatervinning.se: {error}"
+    },
+    "no_containers": {
+      "message": "SRV has nothing scheduled at {address}"
+    }
+  },
+  "issues": {
+    "no_containers": {
+      "title": "SRV has nothing scheduled at {address}",
+      "description": "srvatervinning.se lists no bins, tanks, or sacks at {address} anymore. If you moved, or your customer number changed, reconfigure the address in **Settings** > **Devices & services** > **SRV återvinning**. If you still have a subscription, contact SRV customer service."
+    }
+  }
+}

@@ -1,1 +1,0 @@
-"""The SRV Återvinning integration."""

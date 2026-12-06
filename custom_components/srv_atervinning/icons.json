@@ -1,0 +1,114 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "pickup_today": {
+        "default": "mdi:delete-clock-outline",
+        "state": {
+          "on": "mdi:delete-clock"
+        }
+      },
+      "pickup_tomorrow": {
+        "default": "mdi:calendar-blank-outline",
+        "state": {
+          "on": "mdi:delete-alert"
+        }
+      }
+    },
+    "calendar": {
+      "pickups": {
+        "default": "mdi:calendar-sync"
+      }
+    },
+    "event": {
+      "schedule_changes": {
+        "default": "mdi:calendar-edit",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "container_added": "mdi:delete-restore",
+              "container_removed": "mdi:delete-off-outline",
+              "schedule_changed": "mdi:calendar-arrow-right"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "next_pickup": {
+        "default": "mdi:truck-delivery"
+      },
+      "food_waste": {
+        "default": "mdi:food-apple"
+      },
+      "food_waste_container": {
+        "default": "mdi:food-apple"
+      },
+      "residual_waste": {
+        "default": "mdi:trash-can"
+      },
+      "residual_waste_container": {
+        "default": "mdi:trash-can"
+      },
+      "food_and_residual_waste": {
+        "default": "mdi:delete-variant"
+      },
+      "food_and_residual_waste_container": {
+        "default": "mdi:delete-variant"
+      },
+      "paper_and_plastic_packaging": {
+        "default": "mdi:recycle"
+      },
+      "paper_and_plastic_packaging_container": {
+        "default": "mdi:recycle"
+      },
+      "glass_and_metal_packaging": {
+        "default": "mdi:bottle-wine"
+      },
+      "glass_and_metal_packaging_container": {
+        "default": "mdi:bottle-wine"
+      },
+      "garden_waste": {
+        "default": "mdi:leaf"
+      },
+      "garden_waste_container": {
+        "default": "mdi:leaf"
+      },
+      "four_compartment_bin_1": {
+        "default": "mdi:numeric-1-box-outline"
+      },
+      "four_compartment_bin_1_container": {
+        "default": "mdi:numeric-1-box-outline"
+      },
+      "four_compartment_bin_2": {
+        "default": "mdi:numeric-2-box-outline"
+      },
+      "four_compartment_bin_2_container": {
+        "default": "mdi:numeric-2-box-outline"
+      },
+      "sludge": {
+        "default": "mdi:tanker-truck"
+      },
+      "sludge_container": {
+        "default": "mdi:tanker-truck"
+      },
+      "grease": {
+        "default": "mdi:pot-steam"
+      },
+      "grease_container": {
+        "default": "mdi:pot-steam"
+      },
+      "latrine": {
+        "default": "mdi:toilet"
+      },
+      "latrine_container": {
+        "default": "mdi:toilet"
+      },
+      "other": {
+        "default": "mdi:delete"
+      },
+      "other_container": {
+        "default": "mdi:delete"
+      }
+    }
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hitta din adress",
+        "description": "Skriv adressen som SRV återvinning hämtar på, som på srvatervinning.se, eller ditt kundnummer. Fungerar i Botkyrka, Haninge, Huddinge, Nynäshamn och Salem.",
+        "data": {
+          "query": "Adress eller kundnummer"
+        },
+        "data_description": {
+          "query": "Gata och nummer, t.ex. Storgatan 1A. Lägg till ett kommatecken och orten om gatan finns på flera orter, t.ex. Storgatan 1A, Handen. Kundnumret står på din faktura."
+        }
+      },
+      "reconfigure": {
+        "title": "Byt adress",
+        "description": "Skriv den nya adressen, eller ditt kundnummer. Adressens kalender och sensorer behåller sina entitets-id.",
+        "data": {
+          "query": "Adress eller kundnummer"
+        },
+        "data_description": {
+          "query": "Gata och nummer, t.ex. Storgatan 1A. Lägg till ett kommatecken och orten om gatan finns på flera orter, t.ex. Storgatan 1A, Handen. Kundnumret står på din faktura."
+        }
+      },
+      "address": {
+        "title": "Välj din adress",
+        "description": "SRV känner till {count} adresser för {query}. När två ser likadana ut står kundnumret inom parentes.",
+        "data": {
+          "selection": "Adress"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Det gick inte att nå srvatervinning.se. Försök igen om en stund.",
+      "not_found": "SRV känner inte till någon sådan adress. Kontrollera stavningen, eller använd ditt kundnummer.",
+      "identical_addresses": "Flera fastigheter har den här adressen. Använd ditt kundnummer i stället.",
+      "no_containers": "SRV har inget schemalagt på den här adressen.",
+      "unknown": "Ett oväntat fel inträffade"
+    },
+    "abort": {
+      "already_configured": "Den här adressen har redan lagts till",
+      "reconfigure_successful": "Adressen har bytts"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alternativ för SRV återvinning",
+        "data": {
+          "pictures": "Visa bilder på kärlen"
+        },
+        "data_description": {
+          "pictures": "Kärlens sensorer visar en teckning av kärlet, tanken eller säcken i stället för en ikon."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pickup_today": {
+        "name": "Hämtning idag"
+      },
+      "pickup_tomorrow": {
+        "name": "Hämtning imorgon"
+      }
+    },
+    "calendar": {
+      "pickups": {
+        "name": "Hämtningar"
+      }
+    },
+    "event": {
+      "schedule_changes": {
+        "name": "Schemaändringar",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "container_added": "Kärl tillagt",
+              "container_removed": "Kärl borttaget",
+              "schedule_changed": "Schemat ändrat"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "next_pickup": {
+        "name": "Nästa hämtning"
+      },
+      "food_waste": {
+        "name": "Matavfall"
+      },
+      "food_waste_container": {
+        "name": "Matavfall ({container})"
+      },
+      "residual_waste": {
+        "name": "Restavfall"
+      },
+      "residual_waste_container": {
+        "name": "Restavfall ({container})"
+      },
+      "food_and_residual_waste": {
+        "name": "Mat- och restavfall"
+      },
+      "food_and_residual_waste_container": {
+        "name": "Mat- och restavfall ({container})"
+      },
+      "paper_and_plastic_packaging": {
+        "name": "Pappers- och plastförpackningar"
+      },
+      "paper_and_plastic_packaging_container": {
+        "name": "Pappers- och plastförpackningar ({container})"
+      },
+      "glass_and_metal_packaging": {
+        "name": "Glas- och metallförpackningar"
+      },
+      "glass_and_metal_packaging_container": {
+        "name": "Glas- och metallförpackningar ({container})"
+      },
+      "garden_waste": {
+        "name": "Trädgårdsavfall"
+      },
+      "garden_waste_container": {
+        "name": "Trädgårdsavfall ({container})"
+      },
+      "four_compartment_bin_1": {
+        "name": "Fyrfackskärl 1"
+      },
+      "four_compartment_bin_1_container": {
+        "name": "Fyrfackskärl 1 ({container})"
+      },
+      "four_compartment_bin_2": {
+        "name": "Fyrfackskärl 2"
+      },
+      "four_compartment_bin_2_container": {
+        "name": "Fyrfackskärl 2 ({container})"
+      },
+      "sludge": {
+        "name": "Slamtömning"
+      },
+      "sludge_container": {
+        "name": "Slamtömning ({container})"
+      },
+      "grease": {
+        "name": "Fettavskiljare"
+      },
+      "grease_container": {
+        "name": "Fettavskiljare ({container})"
+      },
+      "latrine": {
+        "name": "Latrin"
+      },
+      "latrine_container": {
+        "name": "Latrin ({container})"
+      },
+      "other": {
+        "name": "{content}"
+      },
+      "other_container": {
+        "name": "{content} ({container})"
+      }
+    }
+  },
+  "selector": {
+    "event_kind": {
+      "options": {
+        "extra": "extra tömning",
+        "delivery": "nytt kärl levereras",
+        "takeback": "gammalt kärl hämtas",
+        "other": "annat uppdrag"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Det gick inte att läsa schemat från srvatervinning.se: {error}"
+    },
+    "no_containers": {
+      "message": "SRV har inget schemalagt på {address}"
+    }
+  },
+  "issues": {
+    "no_containers": {
+      "title": "SRV har inget schemalagt på {address}",
+      "description": "srvatervinning.se visar inte längre några kärl, tankar eller säckar på {address}. Om du har flyttat, eller fått ett nytt kundnummer, byter du adress under **Inställningar** > **Enheter och tjänster** > **SRV återvinning**. Om du fortfarande har ett abonnemang kan du kontakta SRV:s kundservice."
+    }
+  }
+}
