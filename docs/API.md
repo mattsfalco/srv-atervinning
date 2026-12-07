@@ -98,7 +98,7 @@ searchByCustomerAndAddress?address=Exempelvägen 12a&zipCode=13799&city=EXEMPELB
       "firstCalendarDate": "2027-01-04",
       "calendars": [
         {
-          "id": 39056561.0,
+          "id": 1000002005.0,
           "startDate": "2027-01-04",
           "endDate": "2027-01-11",
           "validDays": 7,
