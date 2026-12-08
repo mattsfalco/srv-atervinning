@@ -251,6 +251,8 @@ python -m pytest
 node --test tests/card.test.mjs
 ```
 
+The tests use recorded answers from srvatervinning.se, with an invented address. To check the integration against the site itself, copy `.env.example` to `.env`, which git ignores, put in a real address, and run `python script/live_check.py`. It finds the address like the setup does, lists its containers, and reports a container the integration doesn't know, or a field SRV has added or taken away.
+
 The drawings are made by `script/generate_images.py`. Change it, and run it again, rather than editing the SVG files.
 
 If you like the integration, you can [buy me a coffee](https://www.buymeacoffee.com/mattsfalco).
