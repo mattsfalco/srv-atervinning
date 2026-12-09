@@ -1,0 +1,623 @@
+{
+ "devices": {
+  "address": {
+   "id": "address",
+   "name": "Exempelvägen 12a",
+   "name_by_user": null,
+   "manufacturer": "SRV återvinning",
+   "model": "137 99 Exempelby",
+   "identifiers": [
+    [
+     "srv_atervinning",
+     "100001_13799_exempelvägen 12a"
+    ]
+   ]
+  }
+ },
+ "entities": {
+  "binary_sensor.exempelvagen_12a_hamtning_idag": {
+   "entity_id": "binary_sensor.exempelvagen_12a_hamtning_idag",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "pickup_today"
+  },
+  "binary_sensor.exempelvagen_12a_hamtning_imorgon": {
+   "entity_id": "binary_sensor.exempelvagen_12a_hamtning_imorgon",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "pickup_tomorrow"
+  },
+  "calendar.exempelvagen_12a_hamtningar": {
+   "entity_id": "calendar.exempelvagen_12a_hamtningar",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "pickups"
+  },
+  "event.exempelvagen_12a_schemaandringar": {
+   "entity_id": "event.exempelvagen_12a_schemaandringar",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "schedule_changes"
+  },
+  "sensor.exempelvagen_12a_matavfall": {
+   "entity_id": "sensor.exempelvagen_12a_matavfall",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "food_waste"
+  },
+  "sensor.exempelvagen_12a_nasta_hamtning": {
+   "entity_id": "sensor.exempelvagen_12a_nasta_hamtning",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "next_pickup"
+  },
+  "sensor.exempelvagen_12a_pappers_och_plastforpackningar": {
+   "entity_id": "sensor.exempelvagen_12a_pappers_och_plastforpackningar",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "paper_and_plastic_packaging"
+  },
+  "sensor.exempelvagen_12a_restavfall": {
+   "entity_id": "sensor.exempelvagen_12a_restavfall",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "residual_waste"
+  },
+  "sensor.exempelvagen_12a_slamtomning_slamavskiljare_1_kbm": {
+   "entity_id": "sensor.exempelvagen_12a_slamtomning_slamavskiljare_1_kbm",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "sludge_container"
+  },
+  "sensor.exempelvagen_12a_slamtomning_tank_5_kbm": {
+   "entity_id": "sensor.exempelvagen_12a_slamtomning_tank_5_kbm",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "sludge_container"
+  }
+ },
+ "states": {
+  "binary_sensor.exempelvagen_12a_hamtning_idag": {
+   "entity_id": "binary_sensor.exempelvagen_12a_hamtning_idag",
+   "state": "off",
+   "attributes": {
+    "content_types": [],
+    "wastes": [],
+    "friendly_name": "Exempelvägen 12a Hämtning idag"
+   }
+  },
+  "binary_sensor.exempelvagen_12a_hamtning_imorgon": {
+   "entity_id": "binary_sensor.exempelvagen_12a_hamtning_imorgon",
+   "state": "off",
+   "attributes": {
+    "content_types": [],
+    "wastes": [],
+    "friendly_name": "Exempelvägen 12a Hämtning imorgon"
+   }
+  },
+  "calendar.exempelvagen_12a_hamtningar": {
+   "entity_id": "calendar.exempelvagen_12a_hamtningar",
+   "state": "off",
+   "attributes": {
+    "message": "Matavfall",
+    "all_day": true,
+    "start_time": "2026-12-08 00:00:00",
+    "end_time": "2026-12-09 00:00:00",
+    "location": "Exempelvägen 12a, 137 99 Exempelby",
+    "description": "Kärl 140 liter brunt\nTömning",
+    "friendly_name": "Exempelvägen 12a Hämtningar"
+   }
+  },
+  "event.exempelvagen_12a_schemaandringar": {
+   "entity_id": "event.exempelvagen_12a_schemaandringar",
+   "state": "unknown",
+   "attributes": {
+    "event_types": [
+     "container_added",
+     "container_removed",
+     "schedule_changed"
+    ],
+    "event_type": null,
+    "friendly_name": "Exempelvägen 12a Schemaändringar"
+   }
+  },
+  "sensor.exempelvagen_12a_matavfall": {
+   "entity_id": "sensor.exempelvagen_12a_matavfall",
+   "state": "2026-12-08",
+   "attributes": {
+    "days_until": 2,
+    "container_id": "1000001003",
+    "content_type": "Matavfall",
+    "container_type": "Kärl 140 liter brunt",
+    "waste": "food_waste",
+    "picture": "bin-brown",
+    "volume": "140 l",
+    "frequency": null,
+    "job": "Tömning",
+    "pickups": [
+     {
+      "date": "2026-12-08",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-01-05",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-01-19",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-02-02",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-02-16",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-03-02",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-03-16",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-03-30",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-04-13",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-04-27",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-05-11",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-05-12",
+      "kind": "takeback",
+      "job": "Hemtagning FNI"
+     },
+     {
+      "date": "2027-05-25",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-06-08",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-06-22",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-07-06",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-07-20",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-08-03",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-08-17",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-08-31",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-09-14",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-09-28",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-10-12",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-10-26",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-11-09",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-11-23",
+      "kind": "emptying",
+      "job": "Tömning"
+     }
+    ],
+    "device_class": "date",
+    "entity_picture": "/srv_atervinning/images/bin-brown.svg?v=2.0.0",
+    "friendly_name": "Exempelvägen 12a Matavfall"
+   }
+  },
+  "sensor.exempelvagen_12a_nasta_hamtning": {
+   "entity_id": "sensor.exempelvagen_12a_nasta_hamtning",
+   "state": "2026-12-08",
+   "attributes": {
+    "days_until": 2,
+    "content_types": [
+     "Matavfall",
+     "Restavfall"
+    ],
+    "wastes": [
+     "food_waste",
+     "residual_waste"
+    ],
+    "device_class": "date",
+    "friendly_name": "Exempelvägen 12a Nästa hämtning"
+   }
+  },
+  "sensor.exempelvagen_12a_pappers_och_plastforpackningar": {
+   "entity_id": "sensor.exempelvagen_12a_pappers_och_plastforpackningar",
+   "state": "2026-12-15",
+   "attributes": {
+    "days_until": 9,
+    "container_id": "1000001005",
+    "content_type": "Papper och Plast",
+    "container_type": "Kärl 370 liter två fack",
+    "waste": "paper_and_plastic_packaging",
+    "picture": "fni-paper-plastic",
+    "volume": "370 l",
+    "frequency": null,
+    "job": "Tömning FNI Enbo",
+    "pickups": [
+     {
+      "date": "2026-12-15",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-01-12",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-02-09",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-03-09",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-04-06",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-05-04",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-06-01",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-06-29",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-07-27",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-08-24",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-09-21",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-10-19",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     },
+     {
+      "date": "2027-11-16",
+      "kind": "emptying",
+      "job": "Tömning FNI Enbo"
+     }
+    ],
+    "device_class": "date",
+    "entity_picture": "/srv_atervinning/images/fni-paper-plastic.svg?v=2.0.0",
+    "friendly_name": "Exempelvägen 12a Pappers- och plastförpackningar"
+   }
+  },
+  "sensor.exempelvagen_12a_restavfall": {
+   "entity_id": "sensor.exempelvagen_12a_restavfall",
+   "state": "2026-12-08",
+   "attributes": {
+    "days_until": 2,
+    "container_id": "1000001004",
+    "content_type": "Restavfall",
+    "container_type": "Kärl 190 liter grönt",
+    "waste": "residual_waste",
+    "picture": "bin-green",
+    "volume": "190 l",
+    "frequency": null,
+    "job": "Tömning",
+    "pickups": [
+     {
+      "date": "2026-12-08",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-01-05",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-01-19",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-02-02",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-02-16",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-03-02",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-03-16",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-03-30",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-04-13",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-04-27",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-05-11",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-05-12",
+      "kind": "takeback",
+      "job": "Hemtagning FNI"
+     },
+     {
+      "date": "2027-05-25",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-06-08",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-06-22",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-07-06",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-07-20",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-08-03",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-08-17",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-08-31",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-09-14",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-09-28",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-10-12",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-10-26",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-11-09",
+      "kind": "emptying",
+      "job": "Tömning"
+     },
+     {
+      "date": "2027-11-23",
+      "kind": "emptying",
+      "job": "Tömning"
+     }
+    ],
+    "device_class": "date",
+    "entity_picture": "/srv_atervinning/images/bin-green.svg?v=2.0.0",
+    "friendly_name": "Exempelvägen 12a Restavfall"
+   }
+  },
+  "sensor.exempelvagen_12a_slamtomning_slamavskiljare_1_kbm": {
+   "entity_id": "sensor.exempelvagen_12a_slamtomning_slamavskiljare_1_kbm",
+   "state": "2027-08-16",
+   "attributes": {
+    "days_until": 253,
+    "container_id": "1000001001",
+    "content_type": "Slamtömning",
+    "container_type": "Slamavskiljare 1 kbm",
+    "waste": "sludge",
+    "picture": "septic-tank",
+    "volume": "1 m³",
+    "frequency": "Varje år",
+    "job": "Sambandstömning",
+    "last_day": "2027-08-22",
+    "weeks": "v. 33 2027",
+    "pickups": [
+     {
+      "date": "2027-08-16",
+      "kind": "emptying",
+      "last_day": "2027-08-22",
+      "weeks": "v. 33 2027",
+      "job": "Sambandstömning"
+     }
+    ],
+    "device_class": "date",
+    "entity_picture": "/srv_atervinning/images/septic-tank.svg?v=2.0.0",
+    "friendly_name": "Exempelvägen 12a Slamtömning (Slamavskiljare 1 kbm)"
+   }
+  },
+  "sensor.exempelvagen_12a_slamtomning_tank_5_kbm": {
+   "entity_id": "sensor.exempelvagen_12a_slamtomning_tank_5_kbm",
+   "state": "2027-01-04",
+   "attributes": {
+    "days_until": 29,
+    "container_id": "1000001002",
+    "content_type": "Slamtömning",
+    "container_type": "Tank 5 kbm",
+    "waste": "sludge",
+    "picture": "closed-tank",
+    "volume": "5 m³",
+    "frequency": null,
+    "job": "Avtalad tid för slamtömning",
+    "last_day": "2027-01-10",
+    "weeks": "v. 1 2027",
+    "pickups": [
+     {
+      "date": "2027-01-04",
+      "kind": "emptying",
+      "last_day": "2027-01-10",
+      "weeks": "v. 1 2027",
+      "job": "Avtalad tid för slamtömning"
+     },
+     {
+      "date": "2027-03-22",
+      "kind": "emptying",
+      "last_day": "2027-03-28",
+      "weeks": "v. 12 2027",
+      "job": "Avtalad tid för slamtömning"
+     },
+     {
+      "date": "2027-06-07",
+      "kind": "emptying",
+      "last_day": "2027-06-13",
+      "weeks": "v. 23 2027",
+      "job": "Avtalad tid för slamtömning"
+     },
+     {
+      "date": "2027-08-16",
+      "kind": "emptying",
+      "last_day": "2027-08-22",
+      "weeks": "v. 33 2027",
+      "job": "Avtalad tid för slamtömning"
+     },
+     {
+      "date": "2027-10-25",
+      "kind": "emptying",
+      "last_day": "2027-10-31",
+      "weeks": "v. 43 2027",
+      "job": "Avtalad tid för slamtömning"
+     }
+    ],
+    "device_class": "date",
+    "entity_picture": "/srv_atervinning/images/closed-tank.svg?v=2.0.0",
+    "friendly_name": "Exempelvägen 12a Slamtömning (Tank 5 kbm)"
+   }
+  }
+ }
+}

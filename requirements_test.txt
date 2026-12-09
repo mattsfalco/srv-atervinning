@@ -1,0 +1,4 @@
+# The newest Home Assistant the tests run against: 2026.10.
+pytest-homeassistant-custom-component==0.13.375
+pytest-cov
+ruff==0.16.9

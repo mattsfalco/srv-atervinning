@@ -1,6 +1,5 @@
 {
-  "name": "SRV Atervinning",
-  "content_in_root": false,
+  "name": "SRV återvinning",
   "country": "SE",
-  "render_readme": true
+  "homeassistant": "2026.11.0"
 }
