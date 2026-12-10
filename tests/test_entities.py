@@ -352,3 +352,85 @@ async def test_containers_added_and_removed_fire_events(
     await _update(hass, aioclient_mock, freezer, load("containers.json"))
     assert hass.states.get(EVENT).attributes["event_type"] == "container_added"
     assert fired == ["container_removed", "container_added"]
+
+
+@pytest.mark.parametrize(
+    ("glass_and_metal", "sensors"),
+    [
+        (
+            [("Glas- och metallförpackningar", "Kärl 240 liter två fack")],
+            {"glass_and_metal_packaging": "fni-glass-metal"},
+        ),
+        (
+            [
+                ("Glasförpackningar", "Kärl 240 liter två fack"),
+                ("Metallförpackningar", "Behållare 25 liter"),
+            ],
+            {"glass_packaging": "fni-glass", "metal_packaging": "metal-box"},
+        ),
+    ],
+)
+async def test_sortera_hemma(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    glass_and_metal: list[tuple[str, str]],
+    sensors: dict[str, str],
+) -> None:
+    """The second step of Sortera hemma, as SRV wrote to its customers.
+
+    The bins for food and for residual waste are swapped for one with two
+    compartments, and a bin for glass comes, with a box for metal that hangs
+    on it. SRV may list the box with the bin, or on its own.
+    """
+    fired: list[str] = []
+    hass.bus.async_listen(
+        "state_changed",
+        lambda event: (
+            fired.append(event.data["new_state"].attributes.get("event_type"))
+            if event.data["entity_id"] == EVENT and event.data["new_state"]
+            else None
+        ),
+    )
+    paper = next(
+        c for c in containers()["containers"] if c["contentType"] == "Papper och Plast"
+    )
+    food = next(
+        c for c in containers()["containers"] if c["contentType"] == "Matavfall"
+    )
+    new = [
+        {
+            **food,
+            "containerId": "1000001010",
+            "contentType": "Mat- och restavfall",
+            "containerType": "Kärl 240 liter två fack",
+        }
+    ] + [
+        {
+            **paper,
+            "containerId": f"100000102{index}",
+            "contentType": content,
+            "containerType": container,
+        }
+        for index, (content, container) in enumerate(glass_and_metal)
+    ]
+    await _update(
+        hass,
+        aioclient_mock,
+        freezer,
+        containers(without=("Kärl 140 liter brunt", "Kärl 190 liter grönt"), extra=new),
+    )
+
+    assert hass.states.get(FOOD) is None
+    assert hass.states.get(RESIDUAL) is None
+    both = hass.states.get(f"sensor.{PREFIX}_food_and_residual_waste")
+    assert both.state == "2026-12-08"
+    assert both.attributes["picture"] == "fni-food-residual"
+    for waste, picture in sensors.items():
+        state = hass.states.get(f"sensor.{PREFIX}_{waste}")
+        assert state is not None, waste
+        assert state.attributes["waste"] == waste
+        assert state.attributes["picture"] == picture
+        assert state.state == hass.states.get(PAPER).state
+    assert sorted(fired) == ["container_added"] * len(new) + ["container_removed"] * 2

@@ -28,6 +28,7 @@ const CARD_STRINGS = {
     binsBy6: "Put the bins out tonight: they should be at the pickup point by 06:00.",
     binsToday: "Put the bins out now: they should be at the pickup point by 06:00.",
     lidBy6: "Make sure the lid is free and easy to reach from 06:00 on the first day.",
+    metalBox: "Hang the metal box on the glass bin.",
     windowText: "Emptied on any day up to and including {date}.",
     until: "until {date}",
     week: "week {week}",
@@ -76,6 +77,7 @@ const CARD_STRINGS = {
     binsToday: "St\u00e4ll ut k\u00e4rlen nu: de ska st\u00e5 vid h\u00e4mtst\u00e4llet senast kl. 06.00.",
     lidBy6:
       "Se till att locket \u00e4r fritt och l\u00e4tt att komma \u00e5t fr\u00e5n kl. 06.00 f\u00f6rsta dagen.",
+    metalBox: "H\u00e4ng metallbeh\u00e5llaren p\u00e5 glask\u00e4rlet.",
     windowText: "T\u00f6ms n\u00e5gon dag till och med {date}.",
     until: "t.o.m. {date}",
     week: "v. {week}",
@@ -122,6 +124,8 @@ const WASTE_COLORS = {
   food_and_residual_waste: "#00a04b",
   paper_and_plastic_packaging: "#bea064",
   glass_and_metal_packaging: "#1daf8e",
+  glass_packaging: "#1daf8e",
+  metal_packaging: "#6a8a9a",
   garden_waste: "#2e8b57",
   four_compartment_bin_1: "#009b34",
   four_compartment_bin_2: "#009b34",
@@ -134,6 +138,10 @@ const WASTE_COLORS = {
 // Tanks are emptied with a hose: the lid has to be free. Everything else is
 // a bin, or a sack, that is put out by the road.
 const TANKS = new Set(["sludge", "grease"]);
+
+// The box for metal packaging of Sortera hemma hangs on the glass bin, but
+// only on the day it is emptied.
+const METAL = new Set(["glass_and_metal_packaging", "metal_packaging"]);
 
 const DAY_MS = 86400000;
 
@@ -371,6 +379,7 @@ function banners(views, today, hour, strings, locale) {
   const advice = (items, binsText) => {
     const texts = [];
     if (items.some((item) => !item.view.tank)) texts.push(binsText);
+    if (items.some((item) => METAL.has(item.view.waste))) texts.push(strings.metalBox);
     if (items.some((item) => item.view.tank)) texts.push(strings.lidBy6);
     return texts.join(" ");
   };

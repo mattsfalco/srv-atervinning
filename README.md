@@ -2,7 +2,7 @@
 
 Know when SRV återvinning empties your bins, tanks, and sacks: a calendar, a sensor per container, a reminder the evening before, and a dashboard card with a drawing of every container.
 
-It works for every address that SRV collects from in Botkyrka, Haninge, Huddinge, Nynäshamn, and Salem, and reads the same schedule as [När hämtar vi ditt avfall?](https://www.srvatervinning.se/avfallshamtning/nar-hamtar-vi-ditt-avfall) on srvatervinning.se. Bins, the two-compartment bins of property-close collection, four-compartment bins, garden waste, sacks, septic tanks, closed tanks, small treatment plants, phosphorus traps, grease traps, and latrine are all known.
+It works for every address that SRV collects from in Botkyrka, Haninge, Huddinge, Nynäshamn, and Salem, and reads the same schedule as [När hämtar vi ditt avfall?](https://www.srvatervinning.se/avfallshamtning/nar-hamtar-vi-ditt-avfall) on srvatervinning.se. Bins, the two-compartment bins and the metal box of Sortera hemma, four-compartment bins, garden waste, sacks, septic tanks, closed tanks, small treatment plants, phosphorus traps, grease traps, and latrine are all known.
 
 This is an unofficial integration. It is not made, endorsed, or supported by SRV återvinning AB. The SRV name belongs to its owner, and is only used to say which collection service this works with. It reads the srvatervinning.se website, so a change to that site can break it.
 
@@ -27,9 +27,11 @@ The sensors of the containers are named after what they hold:
 | --- | --- | --- |
 | Food waste | Matavfall | Brown, ventilated bin |
 | Residual waste | Restavfall | Green bin, with or without a black lid, or a sack |
-| Food and residual waste | Mat- och restavfall | Two-compartment bin |
-| Paper and plastic packaging | Pappers- och plastförpackningar | Two-compartment bin |
-| Glass and metal packaging | Glas- och metallförpackningar | Two-compartment bin |
+| Food and residual waste | Mat- och restavfall | Two-compartment bin of Sortera hemma |
+| Paper and plastic packaging | Pappers- och plastförpackningar | Two-compartment bin of Sortera hemma |
+| Glass and metal packaging | Glas- och metallförpackningar | Bin for clear and coloured glass, with the metal box hung on it |
+| Glass packaging | Glasförpackningar | Bin for clear and coloured glass |
+| Metal packaging | Metallförpackningar | Metal box |
 | Four-compartment bin 1 and 2 | Fyrfackskärl 1 och 2 | Four-compartment bin |
 | Garden waste | Trädgårdsavfall | Garden waste bin |
 | Sludge emptying | Slamtömning | Septic tank, closed tank, small treatment plant, or phosphorus trap |
@@ -119,6 +121,7 @@ The reminder shows the day before a pickup, on the day itself, and while a windo
 | When | Reminder |
 | --- | --- |
 | The day before | **Tomorrow: Food waste and Residual waste.** Put the bins out tonight: they should be at the pickup point by 06:00. |
+| The day before glass and metal | **Tomorrow: Glass and metal packaging.** Put the bins out tonight: they should be at the pickup point by 06:00. Hang the metal box on the glass bin. |
 | The day before a tank is emptied | **Tomorrow: Sludge emptying.** Make sure the lid is free and easy to reach from 06:00 on the first day. |
 | On the day | **Today: Food waste and Residual waste.** Before 06:00 it adds: Put the bins out now: they should be at the pickup point by 06:00. |
 | During a window | **This week: Sludge emptying.** Emptied on any day up to and including Sun, Jan 10. |
@@ -139,7 +142,7 @@ name: ""               # optional, the name of the entity when empty
 
 Every container type has its own drawing, in the colours of the Swedish sorting signs. They are served by Home Assistant at `/srv_atervinning/images/<picture>.svg`, so you can use them in other cards too, with the `picture` attribute of a sensor.
 
-<img src="https://raw.githubusercontent.com/mattsfalco/srv-atervinning/main/docs/images/containers.png" alt="The eighteen drawings: bins for food, residual waste and other waste, a 660 litre container, a sack, three two-compartment bins, two four-compartment bins, a garden waste bin, a septic tank, a closed tank, a small treatment plant, a phosphorus trap, a grease trap, and a latrine container." width="760">
+<img src="https://raw.githubusercontent.com/mattsfalco/srv-atervinning/main/docs/images/containers.png" alt="The twenty drawings: bins for food, residual waste and other waste, a 660 litre container, the bins of Sortera hemma for food and residual waste, plastic and paper, and glass with the metal box hung on it, the glass bin and the metal box on their own, a sack, two four-compartment bins, a garden waste bin, a latrine container, a septic tank, a closed tank, a small treatment plant, a phosphorus trap, and a grease trap." width="760">
 
 ## Automations
 
@@ -225,6 +228,7 @@ actions:
 - The schedule is read every six hours. The countdowns move at midnight, without asking SRV again.
 - SRV lists about a year of dates, and adds new ones as time goes by. **Schedule changes** only fires for dates that move, not for new dates at the end.
 - The days a bin is delivered or taken back are in the calendar, but don't count as an emptying.
+- SRV is bringing in Sortera hemma, three bins with two compartments each, step by step until the autumn of 2027. When your bins are swapped, the sensors of the old bins go away, the new bins get sensors of their own, and **Schedule changes** fires for each. Automations that used the old sensors need the new ones. SRV publishes the dates of a new bin within a day of delivering it.
 - If SRV lists nothing at the address twice in a row, a repair asks you to check it.
 - Your address is only sent to srvatervinning.se. The diagnostics of the integration leave out the address and the customer number.
 - How the site works is described in [docs/API.md](https://github.com/mattsfalco/srv-atervinning/blob/main/docs/API.md).

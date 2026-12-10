@@ -116,6 +116,18 @@
       "glass_and_metal_packaging_container": {
         "name": "Glass and metal packaging ({container})"
       },
+      "glass_packaging": {
+        "name": "Glass packaging"
+      },
+      "glass_packaging_container": {
+        "name": "Glass packaging ({container})"
+      },
+      "metal_packaging": {
+        "name": "Metal packaging"
+      },
+      "metal_packaging_container": {
+        "name": "Metal packaging ({container})"
+      },
       "garden_waste": {
         "name": "Garden waste"
       },

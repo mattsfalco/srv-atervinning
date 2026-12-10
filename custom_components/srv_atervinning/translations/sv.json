@@ -116,6 +116,18 @@
       "glass_and_metal_packaging_container": {
         "name": "Glas- och metallförpackningar ({container})"
       },
+      "glass_packaging": {
+        "name": "Glasförpackningar"
+      },
+      "glass_packaging_container": {
+        "name": "Glasförpackningar ({container})"
+      },
+      "metal_packaging": {
+        "name": "Metallförpackningar"
+      },
+      "metal_packaging_container": {
+        "name": "Metallförpackningar ({container})"
+      },
       "garden_waste": {
         "name": "Trädgårdsavfall"
       },

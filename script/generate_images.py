@@ -82,6 +82,13 @@ PICTOGRAMS = {
         '<path d="M-1.6-10h3.2v5c2.6 1.3 4 3.6 4 6.6V9a1.5 1.5 0 0 1-1.5 1.5h-8.2A1.5 '
         '1.5 0 0 1-5.6 9V1.6c0-3 1.4-5.3 4-6.6z" fill="#fff"/>'
     ),
+    # SRV marks clear glass with a white bottle, and coloured glass with the
+    # outline of one.
+    "glass-coloured": (
+        '<path d="M-1.6-10h3.2v5c2.6 1.3 4 3.6 4 6.6V9a1.5 1.5 0 0 1-1.5 1.5h-8.2A1.5 '
+        '1.5 0 0 1-5.6 9V1.6c0-3 1.4-5.3 4-6.6z" fill="none" stroke="#fff" '
+        'stroke-width="2.2" stroke-linejoin="round"/>'
+    ),
     # A tin can
     "metal": (
         '<ellipse cy="-6" rx="6" ry="2.2" fill="#fff"/><path d="M-6-6v12c0 1.2 2.7 2.2 '
@@ -126,11 +133,14 @@ def wheelie_bin(
     width: float = 52,
     height: float = 76,
     lid: tuple[str, str, str] | None = None,
-    split: bool = False,
+    split: float | None = None,
     holes: bool = False,
     front: str = "",
 ) -> str:
-    """Return a two-wheeled bin, seen from the front and a little from above."""
+    """Return a two-wheeled bin, seen from the front and a little from above.
+
+    A split lid opens in two halves, divided at x = split.
+    """
     body, side, light = colours
     lid_main, lid_side, lid_light = lid or colours
     top = 118 - height - 4
@@ -188,9 +198,10 @@ def wheelie_bin(
         f'<rect x="{left_top}" y="{top - 3}" width="{width - 4}" height="2" rx="1" '
         f'fill="{lid_light}" opacity=".6"/>'
     )
-    if split:
+    if split is not None:
         parts.append(
-            f'<rect x="63" y="{top - 4}" width="2" height="9" fill="{lid_side}"/>'
+            f'<rect x="{split - 1:.1f}" y="{top - 4}" width="2" height="9" '
+            f'fill="{lid_side}"/>'
         )
     parts.append(front.format(top=top, bottom=bottom))
     return "".join(parts)
@@ -225,34 +236,101 @@ def bin_grey() -> str:
     return wheelie_bin(GREY, width=54, height=78, front=front)
 
 
-def fni_food_residual() -> str:
+def sortera_hemma(
+    left: tuple[str, str],
+    right: tuple[str, str],
+    *,
+    volume: str,
+    width: float = 58,
+    height: float = 80,
+    split_lid: bool = True,
+    label_y: float = 60,
+) -> str:
+    """A dark grey bin of Sortera hemma, with two compartments side by side.
+
+    The compartments take 40 and 60 percent of the bin, the smaller on the
+    left. The bins for food and residual waste, and for paper and plastic,
+    have a lid for each compartment; the bin for glass has one lid.
+    """
+    left_edge = 64 - width / 2
+    wall = left_edge + width * 0.4
     front = (
-        label(51, 60, FOOD, "food")
-        + label(77, 60, RESIDUAL, "residual")
-        + '<rect x="63.4" y="{top}" width="1.2" height="66" fill="#1f2021" opacity=".6"/>'
-        + emboss(64, 104, "240 L")
+        label((left_edge + wall) / 2, label_y, *left, w=min(18, width * 0.4 - 5))
+        + label((wall + left_edge + width) / 2, label_y, *right, w=20)
+        + f'<rect x="{wall - 0.6:.1f}" y="{{top}}" width="1.2" height="{height - 15}" '
+        'fill="#1f2021" opacity=".6"/>' + emboss(64, 104, volume)
     )
-    return wheelie_bin(DARK_GREY, width=58, height=80, split=True, front=front)
+    return wheelie_bin(
+        DARK_GREY,
+        width=width,
+        height=height,
+        split=wall if split_lid else None,
+        front=front,
+    )
+
+
+def fni_food_residual() -> str:
+    # 240 liters: 96 for food waste and 144 for residual waste
+    return sortera_hemma((FOOD, "food"), (RESIDUAL, "residual"), volume="240 L")
 
 
 def fni_paper_plastic() -> str:
-    front = (
-        label(47, 58, PAPER, "paper", w=20)
-        + label(81, 58, PLASTIC, "plastic", w=20)
-        + '<rect x="63.4" y="{top}" width="1.2" height="64" fill="#1f2021" opacity=".6"/>'
-        + emboss(64, 104, "370 L")
+    # 370 liters: 148 for plastic packaging and 222 for paper packaging
+    return sortera_hemma(
+        (PLASTIC, "plastic"),
+        (PAPER, "paper"),
+        volume="370 L",
+        width=74,
+        height=84,
+        label_y=58,
     )
-    return wheelie_bin(DARK_GREY, width=74, height=84, split=True, front=front)
+
+
+def fni_glass() -> str:
+    # 240 liters: 97 for clear glass and 143 for coloured glass, under one lid
+    return sortera_hemma(
+        (GLASS, "glass"), (GLASS, "glass-coloured"), volume="240 L", split_lid=False
+    )
+
+
+def metal_box_hung(x: float, y: float) -> str:
+    """The box for metal packaging, hung on the side of a bin: its narrow end."""
+    body, side, light = DARK_GREY
+    return (
+        # The hook over the rim of the bin
+        f'<path d="M{x + 3} {y + 2}v-7q0-3-3-3h-5" stroke="{WHEEL}" stroke-width="2.6" '
+        'fill="none" stroke-linecap="round"/>'
+        f'<rect x="{x}" y="{y}" width="21" height="40" rx="3" fill="{body}"/>'
+        f'<rect x="{x + 14}" y="{y}" width="7" height="40" rx="3" fill="{side}" '
+        'opacity=".7"/>'
+        f'<rect x="{x}" y="{y}" width="21" height="4" rx="2" fill="{light}"/>'
+        + label(x + 10.5, y + 19, METAL, "metal", w=14, h=13)
+    )
 
 
 def fni_glass_metal() -> str:
-    front = (
-        label(51, 60, GLASS, "glass")
-        + label(77, 60, METAL, "metal")
-        + '<rect x="63.4" y="{top}" width="1.2" height="66" fill="#1f2021" opacity=".6"/>'
-        + emboss(64, 104, "240 L")
+    # The bin for glass, with the box for metal hung on it on the pickup day
+    return f'<g transform="translate(-9 0)">{fni_glass()}</g>' + metal_box_hung(86, 38)
+
+
+def metal_box() -> str:
+    """The box of 25 liters for metal packaging, that hangs on the glass bin."""
+    body, side, light = DARK_GREY
+    return (
+        SHADOW.format(rx=32)
+        # Two hooks at the back, to hang it on the bin
+        + f'<path d="M46 50v-9q0-4 4-4h2M82 50v-9q0-4-4-4h-2" stroke="{WHEEL}" '
+        'stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+        + f'<path d="M34 50h60l-3 58q-.3 4-4.3 4H41.3q-4 0-4.3-4z" fill="{body}"/>'
+        + f'<path d="M80 50h14l-3 58q-.3 4-4.3 4H77z" fill="{side}" opacity=".6"/>'
+        + f'<path d="M38 54h5l-2 52h-4z" fill="{light}" opacity=".5"/>'
+        + f'<rect x="31" y="45" width="66" height="9" rx="3.5" fill="{body}"/>'
+        + f'<rect x="31" y="51" width="66" height="3" rx="1.5" fill="{side}"/>'
+        + f'<rect x="34" y="46" width="60" height="2" rx="1" fill="{light}" '
+        'opacity=".6"/>'
+        + label(64, 78, METAL, "metal", w=24, h=20)
+        + emboss(64, 104, "25 L")
     )
-    return wheelie_bin(DARK_GREY, width=58, height=80, split=True, front=front)
 
 
 def four_compartment(number: int) -> str:
@@ -481,6 +559,8 @@ DRAWINGS = {
     "fni-food-residual": ("Bin for food and residual waste", fni_food_residual),
     "fni-paper-plastic": ("Bin for paper and plastic packaging", fni_paper_plastic),
     "fni-glass-metal": ("Bin for glass, with a box for metal", fni_glass_metal),
+    "fni-glass": ("Bin for clear and coloured glass", fni_glass),
+    "metal-box": ("Box for metal packaging", metal_box),
     "four-compartment-1": ("Four-compartment bin 1", lambda: four_compartment(1)),
     "four-compartment-2": ("Four-compartment bin 2", lambda: four_compartment(2)),
     "garden-bin": ("Bin for garden waste", garden_bin),
