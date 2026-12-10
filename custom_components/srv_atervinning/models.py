@@ -21,6 +21,8 @@ class Waste(StrEnum):
     FOOD_AND_RESIDUAL = "food_and_residual_waste"
     PAPER_AND_PLASTIC = "paper_and_plastic_packaging"
     GLASS_AND_METAL = "glass_and_metal_packaging"
+    GLASS = "glass_packaging"
+    METAL = "metal_packaging"
     GARDEN = "garden_waste"
     FOUR_COMPARTMENT_1 = "four_compartment_bin_1"
     FOUR_COMPARTMENT_2 = "four_compartment_bin_2"
@@ -181,6 +183,7 @@ PICTURES = frozenset(
         "closed-tank",
         "container-660",
         "fni-food-residual",
+        "fni-glass",
         "fni-glass-metal",
         "fni-paper-plastic",
         "four-compartment-1",
@@ -188,6 +191,7 @@ PICTURES = frozenset(
         "garden-bin",
         "grease-trap",
         "latrine",
+        "metal-box",
         "phosphorus-trap",
         "sack",
         "septic-tank",
@@ -221,10 +225,18 @@ def classify_waste(content_type: str, container_type: str = "") -> Waste:
         return Waste.GARDEN
     if "mat" in content and "rest" in content:
         return Waste.FOOD_AND_RESIDUAL
+    # Before paper and plastic: SRV writes of "glas- och metallförpackningar".
+    # The glass bin of Sortera hemma has a box for metal that hangs on it, and
+    # SRV may list the box with the bin or on its own.
+    glass = "glas" in content or "färgat" in content
+    if glass and "metall" in content:
+        return Waste.GLASS_AND_METAL
+    if glass:
+        return Waste.GLASS
+    if "metall" in content:
+        return Waste.METAL
     if "papper" in content or "plast" in content or "förpackning" in content:
         return Waste.PAPER_AND_PLASTIC
-    if "glas" in content or "metall" in content:
-        return Waste.GLASS_AND_METAL
     if content.startswith("mat"):
         return Waste.FOOD
     if "rest" in content or "hushåll" in content or "osorterat" in content:
@@ -282,6 +294,10 @@ def pick_picture(waste: Waste, container_type: str, liters: int | None = None) -
             return "fni-paper-plastic"
         case Waste.GLASS_AND_METAL:
             return "fni-glass-metal"
+        case Waste.GLASS:
+            return "fni-glass"
+        case Waste.METAL:
+            return "metal-box"
         case Waste.FOUR_COMPARTMENT_1:
             return "four-compartment-1"
         case Waste.FOUR_COMPARTMENT_2:

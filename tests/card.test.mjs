@@ -172,6 +172,24 @@ test("asks for a free lid before a tank is emptied", () => {
   assert.doesNotMatch(text, /Put the bins out/);
 });
 
+test("asks for the metal box to be hung on the glass bin", () => {
+  const paper = "sensor.exempelvagen_12a_paper_and_plastic_packaging";
+  const asGlassAndMetal = (data) => {
+    Object.assign(data.states[paper].attributes, {
+      friendly_name: "Exempelv\u00e4gen 12a Glass and metal packaging",
+      waste: "glass_and_metal_packaging",
+      picture: "fni-glass-metal",
+    });
+  };
+  const now = "2026-12-14T18:00:00+01:00";
+  const text = textOf(render({ language: "en", now, change: asGlassAndMetal }).html());
+  assert.match(
+    text,
+    /Tomorrow: Glass and metal packaging Put the bins out tonight: they should be at the pickup point by 06:00\. Hang the metal box on the glass bin\./
+  );
+  assert.doesNotMatch(textOf(render({ language: "en", now }).html()), /metal box/);
+});
+
 test("shows a window of days that has begun", () => {
   const { html } = render({ language: "en", now: "2027-01-06T10:00:00+01:00" });
   const text = textOf(html());

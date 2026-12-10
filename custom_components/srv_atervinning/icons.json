@@ -67,6 +67,18 @@
       "glass_and_metal_packaging_container": {
         "default": "mdi:bottle-wine"
       },
+      "glass_packaging": {
+        "default": "mdi:bottle-wine"
+      },
+      "glass_packaging_container": {
+        "default": "mdi:bottle-wine"
+      },
+      "metal_packaging": {
+        "default": "mdi:recycle-variant"
+      },
+      "metal_packaging_container": {
+        "default": "mdi:recycle-variant"
+      },
       "garden_waste": {
         "default": "mdi:leaf"
       },
