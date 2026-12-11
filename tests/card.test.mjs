@@ -12,6 +12,13 @@ const CARD = new URL(
   "../custom_components/srv_atervinning/frontend/srv-atervinning-card.js",
   import.meta.url
 );
+// The card adds its version to the address of every picture.
+const { version: VERSION } = JSON.parse(
+  readFileSync(
+    new URL("../custom_components/srv_atervinning/manifest.json", import.meta.url),
+    "utf8"
+  )
+);
 const fixture = (language) =>
   JSON.parse(readFileSync(new URL(`./fixtures/card_${language}.json`, import.meta.url), "utf8"));
 
@@ -146,8 +153,8 @@ test("shows a tile per container, the soonest first, with its picture", () => {
   // The address is not repeated in every name, and the container moves below it.
   assert.match(text, /Slamtömning Tank 5 kbm 4–10 jan\. 2027 · v\. 1 Om 4 veckor/);
   assert.match(text, /Matavfall Kärl 140 liter brunt Tis 8 dec\. Imorgon/);
-  assert.ok(html().includes('src="/srv_atervinning/images/bin-brown.svg?v=2.0.0"'));
-  assert.ok(html().includes('src="/srv_atervinning/images/closed-tank.svg?v=2.0.0"'));
+  assert.ok(html().includes(`src="/srv_atervinning/images/bin-brown.svg?v=${VERSION}"`));
+  assert.ok(html().includes(`src="/srv_atervinning/images/closed-tank.svg?v=${VERSION}"`));
 });
 
 test("reminds the evening before to put the bins out", () => {

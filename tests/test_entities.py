@@ -16,7 +16,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.srv_atervinning.const import UPDATE_INTERVAL
+from custom_components.srv_atervinning.const import UPDATE_INTERVAL, VERSION
 
 from .conftest import PREFIX, containers, load, mock_site
 
@@ -84,7 +84,7 @@ async def test_a_bin(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     assert attributes == {
         "friendly_name": "Exempelvägen 12a Food waste",
         "device_class": "date",
-        "entity_picture": "/srv_atervinning/images/bin-brown.svg?v=2.0.0",
+        "entity_picture": f"/srv_atervinning/images/bin-brown.svg?v={VERSION}",
         "days_until": 2,
         "container_id": "1000001003",
         "content_type": "Matavfall",

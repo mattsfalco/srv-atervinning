@@ -272,7 +272,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/bin-brown.svg?v=2.0.0",
+    "entity_picture": "/srv_atervinning/images/bin-brown.svg?v=2.1.0",
     "friendly_name": "Exempelvägen 12a Matavfall"
    }
   },
@@ -374,7 +374,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/fni-paper-plastic.svg?v=2.0.0",
+    "entity_picture": "/srv_atervinning/images/fni-paper-plastic.svg?v=2.1.0",
     "friendly_name": "Exempelvägen 12a Pappers- och plastförpackningar"
    }
   },
@@ -529,7 +529,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/bin-green.svg?v=2.0.0",
+    "entity_picture": "/srv_atervinning/images/bin-green.svg?v=2.1.0",
     "friendly_name": "Exempelvägen 12a Restavfall"
    }
   },
@@ -558,7 +558,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/septic-tank.svg?v=2.0.0",
+    "entity_picture": "/srv_atervinning/images/septic-tank.svg?v=2.1.0",
     "friendly_name": "Exempelvägen 12a Slamtömning (Slamavskiljare 1 kbm)"
    }
   },
@@ -615,7 +615,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/closed-tank.svg?v=2.0.0",
+    "entity_picture": "/srv_atervinning/images/closed-tank.svg?v=2.1.0",
     "friendly_name": "Exempelvägen 12a Slamtömning (Tank 5 kbm)"
    }
   }
