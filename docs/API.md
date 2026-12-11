@@ -33,9 +33,12 @@ getSuggestions?query=Exempelvägen 12a
 }
 ```
 
-- Only the start of the street matches. `Exempelvägen 12 A` finds nothing:
-  house letters are written together with the number, in lower case. A comma
-  and a city also find nothing, so the integration splits those off.
+- It gives a few loose matches, not every address that fits: mostly one to
+  four, and they don't always start with what was typed. The page asks for
+  them once more than three letters are typed.
+- `Exempelvägen 12 A` finds nothing: house letters are written together with
+  the number, in lower case. A comma and a city also find nothing, so the
+  integration splits those off.
 - Every property has its own customer number, so the same address can come
   back more than once.
 
@@ -67,6 +70,9 @@ search?query=100001&city=
 }
 ```
 
+- For a street, `results` holds one address: the best guess of SRV, also when
+  the street is only partly typed or has another number. This is what the page
+  shows when you press Enter.
 - `customerAddresses` is only filled in for a search by customer number.
 - When more than one property has the address, the answer is
   `422 Unprocessable Entity` with `{"status": "Identical addresses"}`. Only a

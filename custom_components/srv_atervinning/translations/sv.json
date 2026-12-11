@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Hitta din adress",
-        "description": "Skriv adressen som SRV återvinning hämtar på, som på srvatervinning.se, eller ditt kundnummer. Fungerar i Botkyrka, Haninge, Huddinge, Nynäshamn och Salem.",
+        "description": "Skriv adressen som SRV återvinning hämtar på, eller ditt kundnummer. Du får se vad SRV tömmer där innan den läggs till. Fungerar i Botkyrka, Haninge, Huddinge, Nynäshamn och Salem.",
         "data": {
           "query": "Adress eller kundnummer"
         },
@@ -13,7 +13,7 @@
       },
       "reconfigure": {
         "title": "Byt adress",
-        "description": "Skriv den nya adressen, eller ditt kundnummer. Adressens kalender och sensorer behåller sina entitets-id.",
+        "description": "Skriv den nya adressen, eller ditt kundnummer. Du får se vad SRV tömmer där innan adressen byts. Adressens kalender och sensorer behåller sina entitets-id.",
         "data": {
           "query": "Adress eller kundnummer"
         },
@@ -23,9 +23,17 @@
       },
       "address": {
         "title": "Välj din adress",
-        "description": "SRV känner till {count} adresser för {query}. När två ser likadana ut står kundnumret inom parentes.",
+        "description": "SRV föreslår {count} adresser för {query}. När två ser likadana ut står kundnumret inom parentes.",
         "data": {
           "selection": "Adress"
+        }
+      },
+      "confirm": {
+        "title": "Är det här din adress?",
+        "description": "Du sökte på {query}. SRV tömmer de här på **{address}**, kundnummer {customer}:\n\n{containers}",
+        "menu_options": {
+          "use_address": "Ja, använd adressen",
+          "search_again": "Nej, sök igen"
         }
       }
     },
@@ -173,6 +181,11 @@
     }
   },
   "selector": {
+    "selection": {
+      "options": {
+        "search_again": "Ingen av dem, sök igen"
+      }
+    },
     "event_kind": {
       "options": {
         "extra": "extra tömning",

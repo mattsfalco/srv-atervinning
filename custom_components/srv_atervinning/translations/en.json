@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Find your address",
-        "description": "Type the address that SRV återvinning collects from, like on srvatervinning.se, or your customer number. Works in Botkyrka, Haninge, Huddinge, Nynäshamn, and Salem.",
+        "description": "Type the address that SRV återvinning collects from, or your customer number. You'll see what SRV empties there before it's added. Works in Botkyrka, Haninge, Huddinge, Nynäshamn, and Salem.",
         "data": {
           "query": "Address or customer number"
         },
@@ -13,7 +13,7 @@
       },
       "reconfigure": {
         "title": "Change the address",
-        "description": "Type the new address, or your customer number. The calendar and the sensors of the address keep their entity IDs.",
+        "description": "Type the new address, or your customer number. You'll see what SRV empties there before the address is changed. The calendar and the sensors of the address keep their entity IDs.",
         "data": {
           "query": "Address or customer number"
         },
@@ -23,9 +23,17 @@
       },
       "address": {
         "title": "Pick your address",
-        "description": "SRV knows {count} addresses for {query}. When two look alike, the customer number is in brackets.",
+        "description": "SRV suggests {count} addresses for {query}. When two look alike, the customer number is in brackets.",
         "data": {
           "selection": "Address"
+        }
+      },
+      "confirm": {
+        "title": "Is this your address?",
+        "description": "You searched for {query}. SRV empties these at **{address}**, customer number {customer}:\n\n{containers}",
+        "menu_options": {
+          "use_address": "Yes, use this address",
+          "search_again": "No, search again"
         }
       }
     },
@@ -173,6 +181,11 @@
     }
   },
   "selector": {
+    "selection": {
+      "options": {
+        "search_again": "None of these, search again"
+      }
+    },
     "event_kind": {
       "options": {
         "extra": "extra emptying",

@@ -76,16 +76,18 @@ To install it by hand, copy `custom_components/srv_atervinning` to the `custom_c
 
 Or go to **Settings** > **Devices & services** > **Add integration**, and search for **SRV återvinning**.
 
-Type your address, like on srvatervinning.se, or the customer number on your invoice:
+Type your address, or the customer number on your invoice:
 
 | You type | What happens |
 | --- | --- |
 | `Storgatan 1A` | The address is found, with its postal code |
 | `Storgatan 1 A, 136 40 Handen` | The house letter, the postal code, and the town are understood too |
-| `Storgatan` | You pick your number from a list |
+| `Storgatan` | You get the few addresses SRV suggests to pick from, or its best guess |
 | `123456` | Every address of the customer number is listed |
 
-When two properties share an address, the list shows their customer numbers in brackets. If SRV says the address is shared and lists none, use your customer number.
+Nothing is added before you have seen it: the last step shows the address SRV found, its customer number, and what SRV empties there with the next dates. If it isn't yours, select **No, search again**. The list of addresses has **None of these, search again** too.
+
+SRV only suggests a few addresses, and they don't always start with what you typed, so type the house number when you can. When two properties share an address, the list shows their customer numbers in brackets. If SRV says the address is shared and lists none, use your customer number.
 
 Add the integration again for another address, like a summer house.
 

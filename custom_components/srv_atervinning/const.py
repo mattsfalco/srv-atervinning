@@ -8,7 +8,7 @@ from typing import Final
 
 DOMAIN: Final = "srv_atervinning"
 # Same as in manifest.json and the card, which a test checks.
-VERSION: Final = "2.0.0"
+VERSION: Final = "2.1.0"
 LOGGER = logging.getLogger(__package__)
 
 BASE_URL: Final = "https://www.srvatervinning.se"

@@ -8,7 +8,7 @@
  * srv-atervinning-bin-card  One container, for a sections dashboard.
  */
 
-const CARD_VERSION = "2.0.0";
+const CARD_VERSION = "2.1.0";
 
 const DOMAIN = "srv_atervinning";
 const IMAGES = `/${DOMAIN}/images`;
