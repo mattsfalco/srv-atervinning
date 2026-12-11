@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 from unittest.mock import patch
 
@@ -14,7 +15,9 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.srv_atervinning.config_flow import _schedule
 from custom_components.srv_atervinning.const import DOMAIN
+from custom_components.srv_atervinning.models import Container, Pickup
 
 from .conftest import CUSTOMER_ID, ENTRY_DATA, PREFIX, UNIQUE_ID, load, mock_site
 
@@ -35,6 +38,16 @@ async def _search(hass: HomeAssistant, query: str) -> dict[str, Any]:
     result = await _start(hass)
     return await hass.config_entries.flow.async_configure(
         result["flow_id"], {"query": query}
+    )
+
+
+async def _confirm(hass: HomeAssistant, result: dict[str, Any]) -> dict[str, Any]:
+    """Say yes to the address that is shown with its containers."""
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "confirm"
+    assert result["menu_options"] == ["use_address", "search_again"]
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "use_address"}
     )
 
 
@@ -61,7 +74,7 @@ async def test_add_by_address(
     with patch(
         "custom_components.srv_atervinning.async_setup_entry", return_value=True
     ) as setup:
-        result = await _search(hass, query)
+        result = await _confirm(hass, await _search(hass, query))
         await hass.async_block_till_done()
     _assert_created(result)
     assert len(setup.mock_calls) == 1
@@ -74,7 +87,69 @@ async def test_add_by_customer_number(
     with patch(
         "custom_components.srv_atervinning.async_setup_entry", return_value=True
     ):
-        result = await _search(hass, " 100 001 ")
+        result = await _confirm(hass, await _search(hass, " 100 001 "))
+    _assert_created(result)
+
+
+async def test_the_address_is_shown_before_it_is_added(
+    hass: HomeAssistant, srv_site: AiohttpClientMocker
+) -> None:
+    """The user sees the address SRV found, and what it empties there."""
+    result = await _search(hass, "Exempelvägen 12 A")
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "confirm"
+    assert result["description_placeholders"] == {
+        "query": "Exempelvägen 12 A",
+        "address": "Exempelvägen 12a, 137 99 Exempelby",
+        "customer": CUSTOMER_ID,
+        "containers": "\n".join(
+            [
+                "- **Matavfall**, Kärl 140 liter brunt: 2026-12-08",
+                "- **Restavfall**, Kärl 190 liter grönt: 2026-12-08",
+                "- **Papper och Plast**, Kärl 370 liter två fack: 2026-12-15",
+                "- **Slamtömning**, Tank 5 kbm: v. 1 2027",
+                "- **Slamtömning**, Slamavskiljare 1 kbm: v. 33 2027",
+            ]
+        ),
+    }
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+async def test_a_loose_match_is_not_added_unasked(
+    hass: HomeAssistant, srv_site: AiohttpClientMocker
+) -> None:
+    """Part of a street leads to SRV's best guess, which the user has to accept."""
+    result = await _search(hass, "Exempelv")
+    assert result["type"] is FlowResultType.MENU
+    assert result["description_placeholders"]["address"] == (
+        "Exempelvägen 12a, 137 99 Exempelby"
+    )
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+async def test_search_again_from_the_address(
+    hass: HomeAssistant, srv_site: AiohttpClientMocker
+) -> None:
+    """When the address is wrong, the search comes back with what was typed."""
+    result = await _search(hass, "Exempelv")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "search_again"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    suggested = {
+        str(key): key.description["suggested_value"]
+        for key in result["data_schema"].schema
+    }
+    assert suggested == {"query": "Exempelv"}
+
+    with patch(
+        "custom_components.srv_atervinning.async_setup_entry", return_value=True
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"query": "Exempelvägen 12a"}
+        )
+        result = await _confirm(hass, result)
     _assert_created(result)
 
 
@@ -103,11 +178,13 @@ async def test_pick_one_of_several_addresses(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "address"
     assert result["description_placeholders"] == {"query": "Exempelvägen", "count": "2"}
-    options = result["data_schema"].schema["selection"].config["options"]
-    assert options == [
+    selector = result["data_schema"].schema["selection"].config
+    assert selector["options"] == [
         {"value": "0", "label": "Exempelvägen 12a, 137 99 Exempelby"},
         {"value": "1", "label": "Exempelvägen 14, 137 99 Exempelby"},
+        {"value": "search_again", "label": "search_again"},
     ]
+    assert selector["translation_key"] == "selection"
 
     with patch(
         "custom_components.srv_atervinning.async_setup_entry", return_value=True
@@ -115,6 +192,7 @@ async def test_pick_one_of_several_addresses(
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"selection": "0"}
         )
+        result = await _confirm(hass, result)
     _assert_created(result)
 
 
@@ -144,7 +222,74 @@ async def test_addresses_that_look_alike(
     assert labels == [
         "Exempelvägen 12a, 137 99 Exempelby (100001)",
         "Exempelvägen 12a, 137 99 Exempelby (100009)",
+        "search_again",
     ]
+
+
+async def test_search_again_from_the_list(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """None of the addresses in the list is the right one."""
+    suggestions = load("suggestions.json")
+    suggestions["results"].append(
+        {
+            **suggestions["results"][0],
+            "address": "Exempelvägen 14",
+            "customerId": "100002",
+        }
+    )
+    mock_site(aioclient_mock, suggestions=suggestions)
+    result = await _search(hass, "Exempelvägen")
+    assert result["step_id"] == "address"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"selection": "search_again"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    assert result["errors"] == {}
+
+
+async def test_the_best_guess_of_the_search_joins_the_list(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The suggestions miss the address, the search of SRV guesses it first."""
+    other = {
+        "name": "Exempelvägen 14, 13799 EXEMPELBY",
+        "customerId": "100002",
+        "address": "Exempelvägen 14",
+        "city": "EXEMPELBY",
+    }
+    mock_site(aioclient_mock, suggestions={"results": [other]})
+    result = await _search(hass, "Exempelvägen 12")
+    labels = [
+        option["label"]
+        for option in result["data_schema"].schema["selection"].config["options"]
+    ]
+    assert labels == [
+        "Exempelvägen 12a, 137 99 Exempelby",
+        "Exempelvägen 14, 137 99 Exempelby",
+        "search_again",
+    ]
+
+
+async def test_a_shared_address_lists_its_properties(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The search refuses an address that two properties share, the list doesn't."""
+    same = {"address": "Exempelvägen 12", "city": "EXEMPELBY"}
+    mock_site(
+        aioclient_mock,
+        suggestions={
+            "results": [
+                {**same, "name": "Exempelvägen 12, 13799 EXEMPELBY", "customerId": "1"},
+                {**same, "name": "Exempelvägen 12, 13799 EXEMPELBY", "customerId": "2"},
+            ]
+        },
+        fail={"search": {"status": 422, "json": {"status": "Identical addresses"}}},
+    )
+    result = await _search(hass, "Exempelvägen 1")
+    assert result["step_id"] == "address"
+    assert result["description_placeholders"]["count"] == "2"
 
 
 async def test_address_the_suggestions_miss(
@@ -155,7 +300,9 @@ async def test_address_the_suggestions_miss(
     with patch(
         "custom_components.srv_atervinning.async_setup_entry", return_value=True
     ):
-        result = await _search(hass, "Exempelvägen 12a, Exempelby")
+        result = await _confirm(
+            hass, await _search(hass, "Exempelvägen 12a, Exempelby")
+        )
     _assert_created(result)
     searches = [
         call for call in aioclient_mock.mock_calls if call[1].path.endswith("/search")
@@ -212,6 +359,7 @@ async def test_errors_and_trying_again(
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"query": "Exempelvägen 12a"}
         )
+        result = await _confirm(hass, result)
     _assert_created(result)
 
 
@@ -287,6 +435,50 @@ async def test_address_already_set_up(
     assert result["reason"] == "already_configured"
 
 
+async def test_picking_an_address_that_is_set_up(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+) -> None:
+    """An address in the list that is already set up ends the flow."""
+    config_entry.add_to_hass(hass)
+    suggestions = load("suggestions.json")
+    suggestions["results"].append(
+        {
+            **suggestions["results"][0],
+            "address": "Exempelvägen 14",
+            "customerId": "100002",
+        }
+    )
+    mock_site(aioclient_mock, suggestions=suggestions)
+    result = await _search(hass, "Exempelvägen")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"selection": "0"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+def test_the_schedule_of_the_address() -> None:
+    """Every container gets a line, also one without a date or a content type."""
+    today = date(2026, 12, 6)
+    window = Pickup(
+        uid="1", start=date(2027, 1, 4), end=date(2027, 1, 18), job="Slamtömning"
+    )
+    containers = [
+        Container(id="1", content_type="Matavfall", container_type="Kärl 140 liter"),
+        Container(
+            id="2",
+            content_type="",
+            container_type="Tank 5 kbm",
+            pickups=(window,),
+        ),
+    ]
+    assert _schedule(containers, today) == (
+        "- **Tank 5 kbm**: 2027-01-04–2027-01-17\n- **Matavfall**, Kärl 140 liter: –"
+    )
+
+
 async def test_reconfigure_to_the_same_address(
     hass: HomeAssistant, entry: MockConfigEntry
 ) -> None:
@@ -302,10 +494,26 @@ async def test_reconfigure_to_the_same_address(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"query": CUSTOMER_ID}
     )
+    result = await _confirm(hass, result)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.unique_id == UNIQUE_ID
     assert entry.data == ENTRY_DATA
+
+
+async def test_search_again_while_reconfiguring(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Searching again while changing the address stays in the reconfiguration."""
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"query": CUSTOMER_ID}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "search_again"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
 
 
 async def test_reconfigure_after_a_move(
@@ -336,6 +544,7 @@ async def test_reconfigure_after_a_move(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"query": new_customer}
     )
+    result = await _confirm(hass, result)
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"

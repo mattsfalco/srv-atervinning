@@ -36,8 +36,9 @@ class SrvIdenticalAddressesError(SrvError):
 def normalize_query(query: str) -> tuple[str, str]:
     """Split what someone typed into a street and a city for the search of SRV.
 
-    The search only matches the start of the street, so "Storgatan 1 A, 136 40
-    Handen" becomes ("Storgatan 1a", "Handen").
+    The search finds nothing with a comma and a town, or with a house letter
+    apart from the number, so "Storgatan 1 A, 136 40 Handen" becomes
+    ("Storgatan 1a", "Handen").
     """
     street, _, rest = query.partition(",")
     street = re.sub(r"\s+", " ", street).strip()
@@ -147,7 +148,7 @@ class SrvClient:
             raise SrvConnectionError(f"Unexpected answer from {endpoint}") from err
 
     async def async_suggest(self, query: str) -> list[Suggestion]:
-        """Return the addresses that start like the query, like the search box."""
+        """Return the few addresses the search box suggests for the query."""
         body = await self._get("getSuggestions", {"query": query})
         results = body.get("results") if isinstance(body, dict) else None
         suggestions: list[Suggestion] = []
