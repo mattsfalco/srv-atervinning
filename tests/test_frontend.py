@@ -19,6 +19,7 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.srv_atervinning import models
 from custom_components.srv_atervinning.const import CARD_FILENAME, VERSION
+from script.release_notes import release_notes
 
 from .conftest import FIXTURES
 
@@ -36,6 +37,18 @@ def test_versions_match() -> None:
     assert manifest["version"] == VERSION
     assert card is not None
     assert card.group(1) == VERSION
+
+
+def test_changelog_has_the_version() -> None:
+    """A release takes its notes from the changelog, so the version must be there."""
+    changelog = (Path(__file__).parent.parent / "CHANGELOG.md").read_text(
+        encoding="utf-8"
+    )
+    notes = release_notes(changelog, VERSION)
+    assert notes
+    assert "\n## " not in notes
+    with pytest.raises(ValueError, match="says nothing"):
+        release_notes(changelog, "0.0.0")
 
 
 def test_card_is_ascii() -> None:
