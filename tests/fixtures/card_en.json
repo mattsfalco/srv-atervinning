@@ -15,6 +15,12 @@
   }
  },
  "entities": {
+  "binary_sensor.exempelvagen_12a_pickup_soon": {
+   "entity_id": "binary_sensor.exempelvagen_12a_pickup_soon",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "pickup_soon"
+  },
   "binary_sensor.exempelvagen_12a_pickup_today": {
    "entity_id": "binary_sensor.exempelvagen_12a_pickup_today",
    "device_id": "address",
@@ -77,6 +83,16 @@
   }
  },
  "states": {
+  "binary_sensor.exempelvagen_12a_pickup_soon": {
+   "entity_id": "binary_sensor.exempelvagen_12a_pickup_soon",
+   "state": "off",
+   "attributes": {
+    "content_types": [],
+    "wastes": [],
+    "advance_days": 1,
+    "friendly_name": "Exempelvägen 12a Pickup soon"
+   }
+  },
   "binary_sensor.exempelvagen_12a_pickup_today": {
    "entity_id": "binary_sensor.exempelvagen_12a_pickup_today",
    "state": "off",
@@ -272,7 +288,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/bin-brown.svg?v=2.1.1",
+    "entity_picture": "/srv_atervinning/images/bin-brown.svg?v=2.2.0",
     "friendly_name": "Exempelvägen 12a Food waste"
    }
   },
@@ -374,7 +390,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/fni-paper-plastic.svg?v=2.1.1",
+    "entity_picture": "/srv_atervinning/images/fni-paper-plastic.svg?v=2.2.0",
     "friendly_name": "Exempelvägen 12a Paper and plastic packaging"
    }
   },
@@ -529,7 +545,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/bin-green.svg?v=2.1.1",
+    "entity_picture": "/srv_atervinning/images/bin-green.svg?v=2.2.0",
     "friendly_name": "Exempelvägen 12a Residual waste"
    }
   },
@@ -558,7 +574,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/septic-tank.svg?v=2.1.1",
+    "entity_picture": "/srv_atervinning/images/septic-tank.svg?v=2.2.0",
     "friendly_name": "Exempelvägen 12a Sludge emptying (Slamavskiljare 1 kbm)"
    }
   },
@@ -615,7 +631,7 @@
      }
     ],
     "device_class": "date",
-    "entity_picture": "/srv_atervinning/images/closed-tank.svg?v=2.1.1",
+    "entity_picture": "/srv_atervinning/images/closed-tank.svg?v=2.2.0",
     "friendly_name": "Exempelvägen 12a Sludge emptying (Tank 5 kbm)"
    }
   }

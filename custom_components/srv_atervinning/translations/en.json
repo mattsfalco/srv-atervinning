@@ -54,9 +54,11 @@
       "init": {
         "title": "SRV återvinning options",
         "data": {
+          "advance_days": "Days before a pickup to be reminded",
           "pictures": "Show pictures of the containers"
         },
         "data_description": {
+          "advance_days": "The Pickup soon sensor turns on this many days before a pickup, and the reminder on the card starts then too. 0 is on the day itself.",
           "pictures": "The sensors of the containers show a drawing of the bin, tank, or sack instead of an icon."
         }
       }
@@ -69,6 +71,9 @@
       },
       "pickup_tomorrow": {
         "name": "Pickup tomorrow"
+      },
+      "pickup_soon": {
+        "name": "Pickup soon"
       }
     },
     "calendar": {

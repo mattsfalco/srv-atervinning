@@ -8,7 +8,7 @@
  * srv-atervinning-bin-card  One container, for a sections dashboard.
  */
 
-const CARD_VERSION = "2.1.1";
+const CARD_VERSION = "2.2.0";
 
 // While it starts, the Home Assistant frontend replaces window.customElements
 // and HTMLElement with a polyfill for scoped registries. This file often runs
@@ -30,6 +30,7 @@ const CARD_STRINGS = {
     unavailable: "Unavailable",
     todayTitle: "Today: {names}",
     tomorrowTitle: "Tomorrow: {names}",
+    soonTitle: "{when}: {names}",
     windowTitle: "This week: {names}",
     binsBy6: "Put the bins out tonight: they should be at the pickup point by 06:00.",
     binsToday: "Put the bins out now: they should be at the pickup point by 06:00.",
@@ -51,17 +52,17 @@ const CARD_STRINGS = {
       "No address from SRV \u00e5tervinning was found. Add the integration under Settings \u2192 Devices & services first.",
     noEntity: "Choose a container in the settings of the card.",
     address: "Address",
-    noAddresses: "No addresses found",
+    addressHelp: "The address to show. Empty for the first one.",
     title: "Title (empty for the address)",
     showHeader: "Show the address at the top",
-    layout: "Containers",
+    layout: "Containers (empty for tiles)",
     tiles: "Tiles",
     list: "List",
     hidden: "Hidden",
-    showBanner: "Remind me the day before",
+    showBanner: "Show reminders",
     showCalendar: "Show a month calendar",
     upcomingCount: "Dates in the list (0 hides it)",
-    containers: "Containers to show",
+    hide: "Containers to hide",
     container: "Container",
     name: "Name (empty for the name of the entity)",
     overviewName: "SRV \u00e5tervinning",
@@ -78,6 +79,7 @@ const CARD_STRINGS = {
     unavailable: "Ej tillg\u00e4nglig",
     todayTitle: "Idag: {names}",
     tomorrowTitle: "Imorgon: {names}",
+    soonTitle: "{when}: {names}",
     windowTitle: "Den h\u00e4r veckan: {names}",
     binsBy6: "St\u00e4ll ut k\u00e4rlen ikv\u00e4ll: de ska st\u00e5 vid h\u00e4mtst\u00e4llet senast kl. 06.00.",
     binsToday: "St\u00e4ll ut k\u00e4rlen nu: de ska st\u00e5 vid h\u00e4mtst\u00e4llet senast kl. 06.00.",
@@ -100,17 +102,17 @@ const CARD_STRINGS = {
       "Hittade ingen adress fr\u00e5n SRV \u00e5tervinning. L\u00e4gg f\u00f6rst till integrationen under Inst\u00e4llningar \u2192 Enheter och tj\u00e4nster.",
     noEntity: "V\u00e4lj ett k\u00e4rl i kortets inst\u00e4llningar.",
     address: "Adress",
-    noAddresses: "Hittade inga adresser",
+    addressHelp: "Adressen att visa. Tomt f\u00f6r den f\u00f6rsta.",
     title: "Rubrik (tom f\u00f6r adressen)",
     showHeader: "Visa adressen \u00f6verst",
-    layout: "K\u00e4rl",
+    layout: "K\u00e4rl (tomt f\u00f6r rutor)",
     tiles: "Rutor",
     list: "Lista",
     hidden: "Dolda",
-    showBanner: "P\u00e5minn mig dagen innan",
+    showBanner: "Visa p\u00e5minnelser",
     showCalendar: "Visa en m\u00e5nadskalender",
     upcomingCount: "Datum i listan (0 d\u00f6ljer den)",
-    containers: "K\u00e4rl att visa",
+    hide: "K\u00e4rl att d\u00f6lja",
     container: "K\u00e4rl",
     name: "Namn (tomt f\u00f6r entitetens namn)",
     overviewName: "SRV \u00e5tervinning",
@@ -291,6 +293,18 @@ function containerStates(hass, device) {
   return found;
 }
 
+// How many days before a pickup to remind: the option of the integration,
+// which the binary sensor "Pickup soon" of the address tells.
+function advanceDays(hass, device) {
+  for (const [entityId, entry] of Object.entries((hass && hass.entities) || {})) {
+    if (!device || entry.device_id !== device.id || entry.translation_key !== "pickup_soon") continue;
+    const state = hass.states[entityId];
+    const days = state && state.attributes && state.attributes.advance_days;
+    if (Number.isInteger(days)) return days;
+  }
+  return 1;
+}
+
 // Everything the card shows about a container. The next emptying comes from
 // the list of pickups when there is one, so the card is right at midnight too.
 function containerView(state, device, today) {
@@ -365,19 +379,24 @@ function jobText(pickup, strings) {
   return "";
 }
 
-// The reminders above the containers: today, tomorrow, and windows that
-// have begun.
-function banners(views, today, hour, strings, locale) {
+// The reminders above the containers: today, tomorrow, the days after that when
+// the user wants to know earlier, and windows that have begun.
+function banners(views, today, hour, advance, strings, locale) {
   const list = new Intl.ListFormat ? new Intl.ListFormat(locale, { type: "conjunction" }) : null;
   const join = (names) => (list ? list.format(names) : names.join(", "));
   const tomorrow = addDays(today, 1);
   const groups = { today: [], tomorrow: [], window: [] };
+  const soon = new Map();
   for (const view of views) {
     const pickup = view.pickups.find((item) => !item.kind || item.kind === "emptying");
     if (!pickup) continue;
     if (pickup.date === today) groups.today.push({ view, pickup });
-    else if (pickup.date === tomorrow) groups.tomorrow.push({ view, pickup });
-    else if (pickup.date < today && pickup.last_day && pickup.last_day >= today) {
+    else if (pickup.date === tomorrow) {
+      if (advance >= 1) groups.tomorrow.push({ view, pickup });
+    } else if (pickup.date > today && daysBetween(today, pickup.date) <= advance) {
+      if (!soon.has(pickup.date)) soon.set(pickup.date, []);
+      soon.get(pickup.date).push({ view, pickup });
+    } else if (pickup.date < today && pickup.last_day && pickup.last_day >= today) {
       groups.window.push({ view, pickup });
     }
   }
@@ -406,6 +425,18 @@ function banners(views, today, hour, strings, locale) {
       }),
       text: advice(groups.tomorrow, strings.binsBy6),
       views: groups.tomorrow.map((item) => item.view),
+    });
+  }
+  for (const date of [...soon.keys()].sort()) {
+    const items = soon.get(date);
+    result.push({
+      tone: "soon",
+      title: format(strings.soonTitle, {
+        when: capitalize(countdown(daysBetween(today, date), strings, locale)),
+        names: join(items.map((item) => item.view.name)),
+      }),
+      text: capitalize(shortDate(date, today, locale)),
+      views: items.map((item) => item.view),
     });
   }
   if (groups.window.length) {
@@ -480,11 +511,11 @@ const CARD_STYLE = `
   .message { color: var(--secondary-text-color); }
 
   .banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--srv-green); color: #fff; }
-  .banner.window { background: color-mix(in srgb, #4974a5 16%, var(--card-background-color, #fff)); color: var(--primary-text-color); }
+  .banner.window, .banner.soon { background: color-mix(in srgb, #4974a5 16%, var(--card-background-color, #fff)); color: var(--primary-text-color); }
   .banner .pics { display: flex; flex: none; }
   .banner .pics .pic + .pic { margin-left: -14px; }
   .banner .pics .pic { box-shadow: 0 0 0 2px var(--srv-green); }
-  .banner.window .pics .pic { box-shadow: 0 0 0 2px var(--card-background-color, #fff); }
+  .banner.window .pics .pic, .banner.soon .pics .pic { box-shadow: 0 0 0 2px var(--card-background-color, #fff); }
   .banner-title { font-weight: 600; }
   .banner-text { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
 
@@ -541,6 +572,37 @@ const CARD_STYLE = `
 
 // A white bin with a tick: the mark of the integration.
 const MARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M6 6.5h12l-1.3 13.2a1.5 1.5 0 0 1-1.5 1.3H8.8a1.5 1.5 0 0 1-1.5-1.3z"/><rect x="5" y="4" width="14" height="2.5" rx="1.2" fill="#fff"/><rect x="9" y="2.2" width="6" height="1.6" rx=".8" fill="#fff" opacity=".7"/><circle cx="12" cy="13.5" r="3.6" fill="#006822"/><path d="m10.4 13.6 1.1 1.1 2.2-2.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// --- Settings ----------------------------------------------------------------
+
+// The language of the page. Home Assistant sets it after this file has loaded,
+// so read it when a text is needed.
+const pageStrings = () =>
+  CARD_STRINGS[cardLanguage(typeof document === "undefined" ? "" : document.documentElement.lang)];
+
+const CONTAINER_FILTER = { integration: DOMAIN, domain: "sensor" };
+
+// The text of each setting, by its name in the configuration of the cards.
+const SETTING_LABELS = {
+  device_id: "address",
+  title: "title",
+  show_header: "showHeader",
+  show_banner: "showBanner",
+  layout: "layout",
+  upcoming: "upcomingCount",
+  show_calendar: "showCalendar",
+  hide: "hide",
+  entity: "container",
+  name: "name",
+};
+
+// Home Assistant draws the settings of the cards from this.
+const configForm = (schema) => ({
+  schema,
+  computeLabel: (item) => pageStrings()[SETTING_LABELS[item.name]],
+  // An empty device field shows a text of Home Assistant instead of its label.
+  computeHelper: (item) => (item.name === "device_id" ? pageStrings().addressHelp : undefined),
+});
 
 class SrvBaseCard extends HTMLElement {
   constructor() {
@@ -611,8 +673,33 @@ class SrvAtervinningCard extends SrvBaseCard {
     this._selected = null;
   }
 
-  static getConfigElement() {
-    return document.createElement("srv-atervinning-card-editor");
+  // Only what differs from the defaults has to be in the configuration, so the
+  // form gets the same defaults as setConfig.
+  static getConfigForm() {
+    const strings = pageStrings();
+    return configForm([
+      { name: "device_id", selector: { device: { integration: DOMAIN } } },
+      { name: "title", selector: { text: {} } },
+      { name: "show_header", default: true, selector: { boolean: {} } },
+      { name: "show_banner", default: true, selector: { boolean: {} } },
+      {
+        name: "layout",
+        default: "tiles",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "tiles", label: strings.tiles },
+              { value: "list", label: strings.list },
+              { value: "none", label: strings.hidden },
+            ],
+          },
+        },
+      },
+      { name: "upcoming", default: 5, selector: { number: { min: 0, max: 30, mode: "box" } } },
+      { name: "show_calendar", default: false, selector: { boolean: {} } },
+      { name: "hide", selector: { entity: { multiple: true, filter: CONTAINER_FILTER } } },
+    ]);
   }
 
   static getStubConfig(hass) {
@@ -667,11 +754,13 @@ class SrvAtervinningCard extends SrvBaseCard {
     const { today, hour } = clock(hass);
     const device = this._device();
     const states = containerStates(hass, device);
+    const advance = advanceDays(hass, device);
     const signature = JSON.stringify([
       locale,
       today,
       hour < 6,
       deviceName(device),
+      advance,
       states.map((state) => [state.entity_id, state.state, state.attributes]),
       this._monthOffset,
       this._selected,
@@ -696,7 +785,7 @@ class SrvAtervinningCard extends SrvBaseCard {
       });
 
     const parts = [];
-    if (config.show_banner) parts.push(this._bannerHtml(views, today, hour, strings, locale));
+    if (config.show_banner) parts.push(this._bannerHtml(views, today, hour, advance, strings, locale));
     if (config.layout === "tiles") parts.push(this._tilesHtml(views, today, strings, locale));
     if (config.layout === "list") parts.push(this._listHtml(views, today, strings, locale));
     if (config.upcoming > 0) parts.push(this._upcomingHtml(views, today, strings, locale));
@@ -715,8 +804,8 @@ class SrvAtervinningCard extends SrvBaseCard {
     };
   }
 
-  _bannerHtml(views, today, hour, strings, locale) {
-    return banners(views, today, hour, strings, locale)
+  _bannerHtml(views, today, hour, advance, strings, locale) {
+    return banners(views, today, hour, advance, strings, locale)
       .map(
         (banner) => `<div class="banner ${banner.tone}" role="status">
           <span class="pics">${banner.views.map((view) => pictureHtml(view, 44)).join("")}</span>
@@ -873,8 +962,11 @@ class SrvAtervinningCard extends SrvBaseCard {
 }
 
 class SrvAtervinningBinCard extends SrvBaseCard {
-  static getConfigElement() {
-    return document.createElement("srv-atervinning-bin-card-editor");
+  static getConfigForm() {
+    return configForm([
+      { name: "entity", required: true, selector: { entity: { filter: CONTAINER_FILTER } } },
+      { name: "name", selector: { text: {} } },
+    ]);
   }
 
   static getStubConfig(hass) {
@@ -930,250 +1022,30 @@ class SrvAtervinningBinCard extends SrvBaseCard {
   }
 }
 
-// --- Editors -----------------------------------------------------------------
-
-const EDITOR_STYLE = `
-  .editor { display: flex; flex-direction: column; gap: 14px; padding: 8px 0; }
-  .field { display: flex; flex-direction: column; gap: 5px; }
-  .field > span, legend { font-size: 12px; font-weight: 600; color: var(--secondary-text-color); }
-  select, input[type="text"], input[type="number"] { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--divider-color, #ccc);
-    background: var(--card-background-color, #fff); color: var(--primary-text-color); font: inherit; }
-  label.check { display: flex; align-items: center; gap: 8px; }
-  fieldset { border: 1px solid var(--divider-color, #ccc); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-`;
-
-class SrvBaseEditor extends HTMLElement {
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-    this._config = {};
-    this._hass = null;
-    this._drawn = "";
-  }
-
-  setConfig(config) {
-    this._config = { ...config };
-    this._render();
-  }
-
-  set hass(hass) {
-    this._hass = hass;
-    this._render();
-  }
-
-  _strings() {
-    return CARD_STRINGS[hassLanguage(this._hass)];
-  }
-
-  _change(changes) {
-    const config = { ...this._config, ...changes };
-    for (const [key, value] of Object.entries(changes)) {
-      if (value === "" || value === undefined) delete config[key];
-    }
-    this._config = config;
-    this.dispatchEvent(
-      new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true })
-    );
-  }
-
-  // Draws the form again only when its choices change, so a field keeps
-  // the focus while the user types in it.
-  _draw(html, key) {
-    if (key === this._drawn) return false;
-    this._drawn = key;
-    this.shadowRoot.innerHTML = `<style>${EDITOR_STYLE}</style><div class="editor">${html}</div>`;
-    return true;
-  }
-}
-
-class SrvAtervinningCardEditor extends SrvBaseEditor {
-  constructor() {
-    super();
-    // The containers to show: one listener for all their checkboxes.
-    this.shadowRoot.addEventListener("change", (event) => {
-      const entityId = event.target && event.target.dataset && event.target.dataset.hide;
-      if (!entityId) return;
-      const hide = new Set(Array.isArray(this._config.hide) ? this._config.hide : []);
-      if (event.target.checked) hide.delete(entityId);
-      else hide.add(entityId);
-      this._change({ hide: hide.size ? [...hide] : undefined });
-    });
-  }
-
-  _render() {
-    if (!this._hass) return;
-    const strings = this._strings();
-    const text = (key) => escapeHtml(strings[key]);
-    const devices = srvDevices(this._hass);
-    const config = this._config;
-    const deviceId =
-      config.device_id && (this._hass.devices || {})[config.device_id]
-        ? config.device_id
-        : devices[0]
-          ? devices[0].id
-          : "";
-    const device = (this._hass.devices || {})[deviceId];
-    const states = containerStates(this._hass, device);
-    const hidden = new Set(Array.isArray(config.hide) ? config.hide : []);
-    const layout = config.layout || "tiles";
-    const upcoming = config.upcoming === undefined ? 5 : config.upcoming;
-    const key = JSON.stringify([
-      hassLanguage(this._hass),
-      devices.map((item) => [item.id, deviceName(item)]),
-      states.map((state) => [state.entity_id, state.attributes.friendly_name]),
-      deviceId,
-      config.show_header,
-      layout,
-      config.show_banner,
-      config.show_calendar,
-      [...hidden],
-    ]);
-    const option = (value, label, selected) =>
-      `<option value="${escapeHtml(value)}"${selected ? " selected" : ""}>${escapeHtml(label)}</option>`;
-    const drawn = this._draw(
-      `
-      <label class="field"><span>${text("address")}</span>
-        <select id="device">${
-          devices.length
-            ? devices.map((item) => option(item.id, deviceName(item) || item.id, item.id === deviceId)).join("")
-            : option("", strings.noAddresses, true)
-        }</select></label>
-      <label class="field"><span>${text("title")}</span>
-        <input id="title" type="text" value="${escapeHtml(config.title || "")}" placeholder="${escapeHtml(
-          deviceName(device)
-        )}"></label>
-      <label class="check"><input id="show_header" type="checkbox"${
-        config.show_header !== false ? " checked" : ""
-      }>${text("showHeader")}</label>
-      <label class="check"><input id="show_banner" type="checkbox"${
-        config.show_banner !== false ? " checked" : ""
-      }>${text("showBanner")}</label>
-      <label class="field"><span>${text("layout")}</span>
-        <select id="layout">${option("tiles", strings.tiles, layout === "tiles")}${option(
-          "list",
-          strings.list,
-          layout === "list"
-        )}${option("none", strings.hidden, layout === "none")}</select></label>
-      <label class="field"><span>${text("upcomingCount")}</span>
-        <input id="upcoming" type="number" min="0" max="30" value="${escapeHtml(upcoming)}"></label>
-      <label class="check"><input id="show_calendar" type="checkbox"${
-        config.show_calendar ? " checked" : ""
-      }>${text("showCalendar")}</label>
-      ${
-        states.length
-          ? `<fieldset><legend>${text("containers")}</legend>${states
-              .map(
-                (state) =>
-                  `<label class="check"><input type="checkbox" data-hide="${escapeHtml(state.entity_id)}"${
-                    hidden.has(state.entity_id) ? "" : " checked"
-                  }>${escapeHtml(containerName(state, device))}</label>`
-              )
-              .join("")}</fieldset>`
-          : ""
-      }`,
-      key
-    );
-    if (!drawn) return;
-
-    const root = this.shadowRoot;
-    root.getElementById("device").addEventListener("change", (event) => {
-      this._change({ device_id: event.target.value, hide: undefined });
-    });
-    root.getElementById("title").addEventListener("input", (event) => {
-      this._change({ title: event.target.value });
-    });
-    root.getElementById("layout").addEventListener("change", (event) => {
-      this._change({ layout: event.target.value === "tiles" ? undefined : event.target.value });
-    });
-    root.getElementById("upcoming").addEventListener("change", (event) => {
-      const value = Number(event.target.value);
-      this._change({ upcoming: Number.isFinite(value) && value !== 5 ? Math.max(0, value) : undefined });
-    });
-    for (const [id, onByDefault] of [
-      ["show_header", true],
-      ["show_banner", true],
-      ["show_calendar", false],
-    ]) {
-      root.getElementById(id).addEventListener("change", (event) => {
-        this._change({ [id]: event.target.checked === onByDefault ? undefined : event.target.checked });
-      });
-    }
-  }
-}
-
-class SrvAtervinningBinCardEditor extends SrvBaseEditor {
-  _render() {
-    if (!this._hass) return;
-    const strings = this._strings();
-    const text = (key) => escapeHtml(strings[key]);
-    const choices = [];
-    for (const device of srvDevices(this._hass)) {
-      for (const state of containerStates(this._hass, device)) {
-        choices.push({
-          entityId: state.entity_id,
-          label: `${containerName(state, device)} \u00b7 ${deviceName(device)}`,
-        });
-      }
-    }
-    const config = this._config;
-    const key = JSON.stringify([hassLanguage(this._hass), choices, config.entity]);
-    const drawn = this._draw(
-      `
-      <label class="field"><span>${text("container")}</span>
-        <select id="entity">${
-          choices.length
-            ? choices
-                .map(
-                  (choice) =>
-                    `<option value="${escapeHtml(choice.entityId)}"${
-                      choice.entityId === config.entity ? " selected" : ""
-                    }>${escapeHtml(choice.label)}</option>`
-                )
-                .join("")
-            : `<option value="">${text("noAddresses")}</option>`
-        }</select></label>
-      <label class="field"><span>${text("name")}</span>
-        <input id="name" type="text" value="${escapeHtml(config.name || "")}"></label>`,
-      key
-    );
-    if (!drawn) return;
-    this.shadowRoot.getElementById("entity").addEventListener("change", (event) => {
-      this._change({ entity: event.target.value });
-    });
-    this.shadowRoot.getElementById("name").addEventListener("input", (event) => {
-      this._change({ name: event.target.value });
-    });
-  }
-}
-
 const define = (name, element) => {
   if (!customElements.get || !customElements.get(name)) customElements.define(name, element);
 };
 
 define("srv-atervinning-card", SrvAtervinningCard);
-define("srv-atervinning-card-editor", SrvAtervinningCardEditor);
 define("srv-atervinning-bin-card", SrvAtervinningBinCard);
-define("srv-atervinning-bin-card-editor", SrvAtervinningBinCardEditor);
 
-const pageStrings =
-  CARD_STRINGS[cardLanguage(typeof document === "undefined" ? "" : document.documentElement.lang)];
+// The card picker reads the names when it opens, in the language of the page.
+const describe = (type, name, description) => ({
+  type,
+  get name() {
+    return pageStrings()[name];
+  },
+  get description() {
+    return pageStrings()[description];
+  },
+  preview: true,
+  documentationURL: "https://github.com/mattsfalco/srv-atervinning",
+});
 
 window.customCards = window.customCards || [];
 window.customCards.push(
-  {
-    type: "srv-atervinning-card",
-    name: pageStrings.overviewName,
-    description: pageStrings.overviewDescription,
-    preview: true,
-    documentationURL: "https://github.com/mattsfalco/srv-atervinning",
-  },
-  {
-    type: "srv-atervinning-bin-card",
-    name: pageStrings.binName,
-    description: pageStrings.binDescription,
-    preview: true,
-    documentationURL: "https://github.com/mattsfalco/srv-atervinning",
-  }
+  describe("srv-atervinning-card", "overviewName", "overviewDescription"),
+  describe("srv-atervinning-bin-card", "binName", "binDescription")
 );
 
 console.info(

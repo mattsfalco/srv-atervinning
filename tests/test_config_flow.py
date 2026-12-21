@@ -9,7 +9,7 @@ from unittest.mock import patch
 import aiohttp
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -564,6 +564,7 @@ async def test_reconfigure_after_a_move(
         f"sensor.{PREFIX}_next_pickup",
         f"binary_sensor.{PREFIX}_pickup_today",
         f"binary_sensor.{PREFIX}_pickup_tomorrow",
+        f"binary_sensor.{PREFIX}_pickup_soon",
         f"event.{PREFIX}_schedule_changes",
     ):
         registered = entities.async_get(entity_id)
@@ -623,11 +624,40 @@ async def test_options_turn_the_pictures_off(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "init"
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"pictures": False}
+        result["flow_id"], {"advance_days": 1, "pictures": False}
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {"pictures": False}
+    assert entry.options == {"advance_days": 1, "pictures": False}
     assert "entity_picture" not in hass.states.get(food).attributes
     # The card still knows the picture.
     assert hass.states.get(food).attributes["picture"] == "bin-brown"
+
+
+async def test_options_set_when_to_be_reminded(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """The number of days starts at the day before, and is saved as a whole number."""
+    soon = f"binary_sensor.{PREFIX}_pickup_soon"
+    assert hass.states.get(soon).state == "off"
+    assert hass.states.get(soon).attributes["advance_days"] == 1
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    suggested = {
+        key.schema: key.description["suggested_value"]
+        for key in result["data_schema"].schema
+    }
+    assert suggested == {"advance_days": 1, "pictures": True}
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {"advance_days": 15, "pictures": True}
+        )
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"advance_days": 2.0, "pictures": True}
+    )
+    await hass.async_block_till_done()
+    assert entry.options == {"advance_days": 2, "pictures": True}
+    assert isinstance(entry.options["advance_days"], int)
+    # Two days before the pickup on December 8.
+    assert hass.states.get(soon).state == "on"
+    assert hass.states.get(soon).attributes["advance_days"] == 2

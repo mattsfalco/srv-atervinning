@@ -1,0 +1,54 @@
+name: Release
+
+# Publishes a release when the version in manifest.json has none yet, with its
+# part of CHANGELOG.md as the notes. Runs after each of the workflows below, and
+# goes on when all of them have passed for the commit on main.
+on:
+  workflow_run:
+    workflows: ["Tests", "Validate", "Validate with hassfest"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    # Only pushes to main: a pull request from a fork can have a branch named
+    # main too, and the validation also runs every night.
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: "ubuntu-latest"
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Check that every workflow has passed
+        id: checks
+        run: |
+          passed=$(gh api "repos/$GH_REPO/actions/runs?head_sha=$SHA&event=push&branch=main&status=success&per_page=100" \
+            --jq '[.workflow_runs[].name | select(. == "Tests" or . == "Validate" or . == "Validate with hassfest")] | unique | length')
+          echo "$passed of 3 workflows have passed"
+          if [ "$passed" -eq 3 ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: "actions/checkout@v4"
+        if: steps.checks.outputs.ready == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Release a new version
+        if: steps.checks.outputs.ready == 'true'
+        run: |
+          version=$(jq -er .version custom_components/srv_atervinning/manifest.json)
+          released=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
+          if grep -Fxq -- "$version" <<< "$released"; then
+            echo "$version is already released"
+            exit 0
+          fi
+          python3 script/release_notes.py "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "$version" --target "$SHA" --title "$version" --notes-file "$RUNNER_TEMP/notes.md"

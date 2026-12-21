@@ -8,7 +8,7 @@ from typing import Final
 
 DOMAIN: Final = "srv_atervinning"
 # Same as in manifest.json and the card, which a test checks.
-VERSION: Final = "2.1.1"
+VERSION: Final = "2.2.0"
 LOGGER = logging.getLogger(__package__)
 
 BASE_URL: Final = "https://www.srvatervinning.se"
@@ -20,9 +20,13 @@ CONF_STREET: Final = "street"
 CONF_ZIP_CODE: Final = "zip_code"
 CONF_CITY: Final = "city"
 CONF_PICTURES: Final = "pictures"
+CONF_ADVANCE_DAYS: Final = "advance_days"
 CONF_SELECTION: Final = "selection"
 
 DEFAULT_PICTURES: Final = True
+# How many days before a pickup the reminder starts. 0 is on the day itself.
+DEFAULT_ADVANCE_DAYS: Final = 1
+MAX_ADVANCE_DAYS: Final = 14
 
 # SRV updates its schedule database once a day, at 06:00. Asking four times a
 # day picks up a change the same morning, and goes easy on the site.

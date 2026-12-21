@@ -54,9 +54,11 @@
       "init": {
         "title": "Alternativ för SRV återvinning",
         "data": {
+          "advance_days": "Dagar före en hämtning att bli påmind",
           "pictures": "Visa bilder på kärlen"
         },
         "data_description": {
+          "advance_days": "Sensorn Hämtning snart slås på så här många dagar före en hämtning, och då börjar även påminnelsen på kortet. 0 är samma dag.",
           "pictures": "Kärlens sensorer visar en teckning av kärlet, tanken eller säcken i stället för en ikon."
         }
       }
@@ -69,6 +71,9 @@
       },
       "pickup_tomorrow": {
         "name": "Hämtning imorgon"
+      },
+      "pickup_soon": {
+        "name": "Hämtning snart"
       }
     },
     "calendar": {

@@ -12,6 +12,7 @@ from .const import DOMAIN
 ADDRESS_KEYS = (
     "calendar",
     "next_pickup",
+    "pickup_soon",
     "pickup_today",
     "pickup_tomorrow",
     "schedule_changes",

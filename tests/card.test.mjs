@@ -100,7 +100,7 @@ function open({ now = "2026-12-07T17:30:00+01:00", pageLanguage } = {}) {
         Object.assign(this, init);
       }
     },
-    ...(pageLanguage ? { document: { documentElement: { lang: pageLanguage } } } : {}),
+    ...(pageLanguage !== undefined ? { document: { documentElement: { lang: pageLanguage } } } : {}),
   });
   // The browser runs the card as a module, where await works at the top level.
   // Here it runs inside an async function instead.
@@ -157,16 +157,9 @@ const EN = {
   tank: "sensor.exempelvagen_12a_sludge_emptying_tank_5_kbm",
 };
 
-test("registers the cards and their editors, described in the language of the page", async () => {
+test("registers the cards, described in the language of the page", async () => {
   const { registry, context } = await load({ pageLanguage: "sv-SE" });
-  for (const name of [
-    "srv-atervinning-card",
-    "srv-atervinning-card-editor",
-    "srv-atervinning-bin-card",
-    "srv-atervinning-bin-card-editor",
-  ]) {
-    assert.ok(registry.has(name), name);
-  }
+  assert.deepEqual([...registry.keys()], ["srv-atervinning-card", "srv-atervinning-bin-card"]);
   const cards = context.window.customCards;
   assert.deepEqual(
     JSON.parse(JSON.stringify(cards.map((card) => card.type))),
@@ -185,7 +178,7 @@ test("waits for the app before it defines anything", async () => {
   await startApp();
   // In the registry and on the HTMLElement of the app, not those before it.
   assert.equal(first.size, 0);
-  assert.equal(registry.size, 4);
+  assert.equal(registry.size, 2);
   for (const element of registry.values()) assert.ok(element.prototype instanceof FakeElement);
   assert.equal(context.window.customCards.length, 2);
 });
@@ -241,6 +234,26 @@ test("asks for the metal box to be hung on the glass bin", async () => {
     /Tomorrow: Glass and metal packaging Put the bins out tonight: they should be at the pickup point by 06:00\. Hang the metal box on the glass bin\./
   );
   assert.doesNotMatch(textOf((await render({ language: "en", now })).html()), /metal box/);
+});
+
+test("reminds as many days ahead as the integration is set to", async () => {
+  const remind = (days) => (data) => {
+    data.states["binary_sensor.exempelvagen_12a_pickup_soon"].attributes.advance_days = days;
+  };
+  const at = async (days, now) =>
+    textOf((await render({ language: "en", now, change: remind(days), config: { layout: "none", upcoming: 0 } })).html());
+  const twoDaysBefore = "2026-12-06T18:00:00+01:00";
+  assert.match(await at(2, twoDaysBefore), /In 2 days: Food waste and Residual waste Tue, Dec 8/);
+  assert.doesNotMatch(await at(2, twoDaysBefore), /Put the bins out/);
+  assert.doesNotMatch(await at(1, twoDaysBefore), /Food waste/);
+  // A reminder per day, the soonest first.
+  assert.match(
+    await at(9, twoDaysBefore),
+    /In 2 days: Food waste and Residual waste Tue, Dec 8 In 9 days: Paper and plastic packaging Tue, Dec 15/
+  );
+  // With 0 days there is only a reminder on the day itself.
+  assert.doesNotMatch(await at(0, "2026-12-07T18:00:00+01:00"), /Food waste/);
+  assert.match(await at(0, "2026-12-08T05:00:00+01:00"), /Today: Food waste/);
 });
 
 test("shows a window of days that has begun", async () => {
@@ -435,62 +448,49 @@ test("shows one container on the bin card", async () => {
   assert.match(textOf(none.html()), /Välj ett kärl/);
 });
 
-test("the editor of the card changes the settings", async () => {
-  const { registry } = await load();
-  const editor = new (registry.get("srv-atervinning-card-editor"))();
-  editor.setConfig({ type: "custom:srv-atervinning-card" });
-  editor.hass = makeHass("sv");
-  const root = editor.shadowRoot;
-  const last = () => editor.events.at(-1).detail.config;
-  assert.match(textOf(root.innerHTML), /Adress/);
-  assert.match(root.innerHTML, /<option value="address" selected>Exempelvägen 12a<\/option>/);
+// The labels of a form, as Home Assistant asks for them.
+const labels = (form) => Object.fromEntries(form.schema.map((item) => [item.name, form.computeLabel(item)]));
 
-  root.getElementById("show_banner").fire("change", { target: { checked: false } });
-  assert.deepEqual({ ...last() }, { type: "custom:srv-atervinning-card", show_banner: false });
-  root.getElementById("show_banner").fire("change", { target: { checked: true } });
-  assert.deepEqual({ ...last() }, { type: "custom:srv-atervinning-card" });
-
-  root.getElementById("layout").fire("change", { target: { value: "list" } });
-  assert.equal(last().layout, "list");
-  root.getElementById("upcoming").fire("change", { target: { value: "3" } });
-  assert.equal(last().upcoming, 3);
-  root.getElementById("show_calendar").fire("change", { target: { checked: true } });
-  assert.equal(last().show_calendar, true);
-
-  root.fire("change", { target: { dataset: { hide: SV.tank }, checked: false } });
-  assert.deepEqual([...last().hide], [SV.tank]);
-  root.fire("change", { target: { dataset: { hide: SV.tank }, checked: true } });
-  assert.equal(last().hide, undefined);
-
-  root.getElementById("device").fire("change", { target: { value: "address" } });
-  assert.equal(last().device_id, "address");
+test("the settings of the card are a form of Home Assistant", async () => {
+  const { registry } = await load({ pageLanguage: "sv" });
+  const Card = registry.get("srv-atervinning-card");
+  assert.equal(Card.getConfigElement, undefined);
+  const form = Card.getConfigForm();
+  assert.deepEqual(labels(form), {
+    device_id: "Adress",
+    title: "Rubrik (tom för adressen)",
+    show_header: "Visa adressen överst",
+    show_banner: "Visa påminnelser",
+    layout: "Kärl (tomt för rutor)",
+    upcoming: "Datum i listan (0 döljer den)",
+    show_calendar: "Visa en månadskalender",
+    hide: "Kärl att dölja",
+  });
+  assert.match(form.computeHelper(form.schema[0]), /Adressen att visa/);
+  assert.equal(form.computeHelper(form.schema[1]), undefined);
+  // The form shows what the card does without the setting.
+  const card = new Card();
+  card.setConfig({});
+  for (const item of form.schema) {
+    if ("default" in item) assert.equal(item.default, card._config[item.name], item.name);
+    else assert.ok(!card._config[item.name].length, item.name);
+  }
 });
 
-test("the editor keeps the field the user types in", async () => {
-  const { registry } = await load();
-  const editor = new (registry.get("srv-atervinning-card-editor"))();
-  editor.setConfig({});
-  editor.hass = makeHass("en");
-  const root = editor.shadowRoot;
-  const title = root.getElementById("title");
-  const renders = root.renders;
-  title.fire("input", { target: { value: "Home" } });
-  editor.setConfig({ title: "Home" });
-  editor.hass = makeHass("en");
-  assert.equal(root.renders, renders);
-  assert.equal(root.getElementById("title"), title);
-  assert.equal(editor.events.at(-1).detail.config.title, "Home");
+test("the settings of the bin card are a container and a name", async () => {
+  const { registry } = await load({ pageLanguage: "en" });
+  const form = registry.get("srv-atervinning-bin-card").getConfigForm();
+  assert.deepEqual(labels(form), {
+    entity: "Container",
+    name: "Name (empty for the name of the entity)",
+  });
 });
 
-test("the editor of the bin card lists every container", async () => {
-  const { registry } = await load();
-  const editor = new (registry.get("srv-atervinning-bin-card-editor"))();
-  editor.setConfig({ entity: SV.paper });
-  editor.hass = makeHass("sv");
-  const html = editor.shadowRoot.innerHTML;
-  assert.equal(html.match(/<option /g).length, 5);
-  assert.match(html, new RegExp(`value="${SV.paper}" selected`));
-  assert.match(html, /Slamtömning · Exempelvägen 12a/);
-  editor.shadowRoot.getElementById("entity").fire("change", { target: { value: SV.food } });
-  assert.equal(editor.events.at(-1).detail.config.entity, SV.food);
+test("follows the language of the page when it is set after the card has loaded", async () => {
+  const { registry, context } = await load({ pageLanguage: "" });
+  const [card] = context.window.customCards;
+  assert.match(card.description, /empties the bins/);
+  context.document.documentElement.lang = "sv";
+  assert.match(card.description, /tömmer kärl/);
+  assert.equal(labels(registry.get("srv-atervinning-card").getConfigForm()).device_id, "Adress");
 });
