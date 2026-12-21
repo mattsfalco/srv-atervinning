@@ -59,7 +59,19 @@ class FakeElement {
   }
 }
 
-function load({ now = "2026-12-07T17:30:00+01:00", pageLanguage } = {}) {
+function makeRegistry() {
+  const elements = new Map();
+  return {
+    elements,
+    define: (name, cls) => elements.set(name, cls),
+    get: (name) => elements.get(name),
+  };
+}
+
+// Runs the card on a page where the app has not started. startApp() then does
+// what the Home Assistant frontend does: it puts a new registry and a new
+// HTMLElement in place of the first ones, and defines <home-assistant>.
+function open({ now = "2026-12-07T17:30:00+01:00", pageLanguage } = {}) {
   const fixed = Date.parse(now);
   class FixedDate extends Date {
     constructor(...args) {
@@ -69,12 +81,18 @@ function load({ now = "2026-12-07T17:30:00+01:00", pageLanguage } = {}) {
       return fixed;
     }
   }
-  const registry = new Map();
+  const first = makeRegistry();
+  const second = makeRegistry();
+  const app = Promise.withResolvers();
+  const whenDefined = (name) => {
+    assert.equal(name, "home-assistant");
+    return app.promise;
+  };
   const context = vm.createContext({
-    HTMLElement: FakeElement,
+    HTMLElement: class {},
     Date: FixedDate,
     console: { info() {} },
-    customElements: { define: (name, cls) => registry.set(name, cls), get: (name) => registry.get(name) },
+    customElements: { ...first, whenDefined },
     window: {},
     CustomEvent: class {
       constructor(type, init) {
@@ -84,7 +102,21 @@ function load({ now = "2026-12-07T17:30:00+01:00", pageLanguage } = {}) {
     },
     ...(pageLanguage ? { document: { documentElement: { lang: pageLanguage } } } : {}),
   });
-  vm.runInContext(readFileSync(CARD, "utf8"), context);
+  // The browser runs the card as a module, where await works at the top level.
+  // Here it runs inside an async function instead.
+  const done = vm.runInContext(`(async () => {\n${readFileSync(CARD, "utf8")}\n})()`, context);
+  const startApp = async () => {
+    context.HTMLElement = FakeElement;
+    context.customElements = { ...second, whenDefined };
+    app.resolve();
+    await done;
+  };
+  return { first: first.elements, registry: second.elements, context, startApp };
+}
+
+async function load(options) {
+  const { registry, context, startApp } = open(options);
+  await startApp();
   return { registry, context };
 }
 
@@ -99,8 +131,8 @@ function makeHass(language = "sv", { timeZone = "Europe/Stockholm", firstWeekday
   };
 }
 
-function render({ type = "srv-atervinning-card", config = {}, language = "sv", now, hass, ...options } = {}) {
-  const { registry, context } = load({ now });
+async function render({ type = "srv-atervinning-card", config = {}, language = "sv", now, hass, ...options } = {}) {
+  const { registry, context } = await load({ now });
   const card = new (registry.get(type))();
   card.setConfig(config);
   card.hass = hass ?? makeHass(language, options);
@@ -125,8 +157,8 @@ const EN = {
   tank: "sensor.exempelvagen_12a_sludge_emptying_tank_5_kbm",
 };
 
-test("registers the cards and their editors, described in the language of the page", () => {
-  const { registry, context } = load({ pageLanguage: "sv-SE" });
+test("registers the cards and their editors, described in the language of the page", async () => {
+  const { registry, context } = await load({ pageLanguage: "sv-SE" });
   for (const name of [
     "srv-atervinning-card",
     "srv-atervinning-card-editor",
@@ -144,8 +176,22 @@ test("registers the cards and their editors, described in the language of the pa
   assert.ok(cards.every((card) => card.preview));
 });
 
-test("shows a tile per container, the soonest first, with its picture", () => {
-  const { html } = render();
+test("waits for the app before it defines anything", async () => {
+  const { first, registry, context, startApp } = open();
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(first.size, 0);
+  assert.equal(context.window.customCards, undefined);
+
+  await startApp();
+  // In the registry and on the HTMLElement of the app, not those before it.
+  assert.equal(first.size, 0);
+  assert.equal(registry.size, 4);
+  for (const element of registry.values()) assert.ok(element.prototype instanceof FakeElement);
+  assert.equal(context.window.customCards.length, 2);
+});
+
+test("shows a tile per container, the soonest first, with its picture", async () => {
+  const { html } = await render();
   assert.deepEqual(tiles(html()), [SV.food, SV.residual, SV.paper, SV.tank, SV.septic]);
   const text = textOf(html());
   assert.match(text, /Exempelvägen 12a/);
@@ -157,29 +203,29 @@ test("shows a tile per container, the soonest first, with its picture", () => {
   assert.ok(html().includes(`src="/srv_atervinning/images/closed-tank.svg?v=${VERSION}"`));
 });
 
-test("reminds the evening before to put the bins out", () => {
-  const text = textOf(render().html());
+test("reminds the evening before to put the bins out", async () => {
+  const text = textOf((await render()).html());
   assert.match(text, /Imorgon: Matavfall och Restavfall/);
   assert.match(text, /Ställ ut kärlen ikväll: de ska stå vid hämtstället senast kl\. 06\.00\./);
   assert.doesNotMatch(text, /locket/);
 });
 
-test("reminds on the day, with advice until six in the morning", () => {
-  const early = textOf(render({ now: "2026-12-08T05:30:00+01:00" }).html());
+test("reminds on the day, with advice until six in the morning", async () => {
+  const early = textOf((await render({ now: "2026-12-08T05:30:00+01:00" })).html());
   assert.match(early, /Idag: Matavfall och Restavfall Ställ ut kärlen nu/);
-  const late = textOf(render({ now: "2026-12-08T07:00:00+01:00" }).html());
+  const late = textOf((await render({ now: "2026-12-08T07:00:00+01:00" })).html());
   assert.match(late, /Idag: Matavfall och Restavfall/);
   assert.doesNotMatch(late, /Ställ ut/);
   assert.doesNotMatch(late, /Imorgon:/);
 });
 
-test("asks for a free lid before a tank is emptied", () => {
-  const text = textOf(render({ language: "en", now: "2027-01-03T18:00:00+01:00" }).html());
+test("asks for a free lid before a tank is emptied", async () => {
+  const text = textOf((await render({ language: "en", now: "2027-01-03T18:00:00+01:00" })).html());
   assert.match(text, /Tomorrow: Sludge emptying Make sure the lid is free and easy to reach from 06:00 on the first day\./);
   assert.doesNotMatch(text, /Put the bins out/);
 });
 
-test("asks for the metal box to be hung on the glass bin", () => {
+test("asks for the metal box to be hung on the glass bin", async () => {
   const paper = "sensor.exempelvagen_12a_paper_and_plastic_packaging";
   const asGlassAndMetal = (data) => {
     Object.assign(data.states[paper].attributes, {
@@ -189,16 +235,16 @@ test("asks for the metal box to be hung on the glass bin", () => {
     });
   };
   const now = "2026-12-14T18:00:00+01:00";
-  const text = textOf(render({ language: "en", now, change: asGlassAndMetal }).html());
+  const text = textOf((await render({ language: "en", now, change: asGlassAndMetal })).html());
   assert.match(
     text,
     /Tomorrow: Glass and metal packaging Put the bins out tonight: they should be at the pickup point by 06:00\. Hang the metal box on the glass bin\./
   );
-  assert.doesNotMatch(textOf(render({ language: "en", now }).html()), /metal box/);
+  assert.doesNotMatch(textOf((await render({ language: "en", now })).html()), /metal box/);
 });
 
-test("shows a window of days that has begun", () => {
-  const { html } = render({ language: "en", now: "2027-01-06T10:00:00+01:00" });
+test("shows a window of days that has begun", async () => {
+  const { html } = await render({ language: "en", now: "2027-01-06T10:00:00+01:00" });
   const text = textOf(html());
   assert.match(text, /This week: Sludge emptying Emptied on any day up to and including Sun, Jan 10\./);
   assert.match(text, /Sludge emptying Tank 5 kbm Jan 4 – 10 · week 1 Now/);
@@ -206,32 +252,32 @@ test("shows a window of days that has begun", () => {
   assert.equal(tiles(html())[0], EN.tank);
 });
 
-test("counts down in days, then weeks, then months", () => {
-  const text = textOf(render({ language: "en" }).html());
+test("counts down in days, then weeks, then months", async () => {
+  const text = textOf((await render({ language: "en" })).html());
   assert.match(text, /Tomorrow/);
   assert.match(text, /Paper and plastic packaging Kärl 370 liter två fack Tue, Dec 15 In 8 days/);
   assert.match(text, /Jan 4 – 10, 2027 · week 1 In 4 weeks/);
   assert.match(text, /Aug 16 – 22, 2027 · week 33 In 8 months/);
 });
 
-test("counts the days where Home Assistant is", () => {
+test("counts the days where Home Assistant is", async () => {
   const now = "2026-12-07T23:30:00Z";
-  assert.match(textOf(render({ now }).html()), /Idag: Matavfall/);
-  assert.match(textOf(render({ now, timeZone: "America/New_York" }).html()), /Imorgon: Matavfall/);
+  assert.match(textOf((await render({ now })).html()), /Idag: Matavfall/);
+  assert.match(textOf((await render({ now, timeZone: "America/New_York" })).html()), /Imorgon: Matavfall/);
 });
 
-test("lists the coming days, as many as asked for", () => {
-  const two = render({ config: { upcoming: 2 } }).html();
+test("lists the coming days, as many as asked for", async () => {
+  const two = (await render({ config: { upcoming: 2 } })).html();
   assert.equal(two.match(/class="upcoming-day"/g).length, 2);
-  const text = textOf(render({ config: { upcoming: 4 } }).html());
+  const text = textOf((await render({ config: { upcoming: 4 } })).html());
   assert.match(text, /Kommande hämtningar/);
   assert.match(text, /TIS 8 DEC Matavfall Restavfall Imorgon/i);
   assert.match(text, /Slamtömning t\.o\.m\. sön 10 jan\. 2027/);
-  assert.doesNotMatch(render({ config: { upcoming: 0 } }).html(), /class="upcoming-day"/);
+  assert.doesNotMatch((await render({ config: { upcoming: 0 } })).html(), /class="upcoming-day"/);
 });
 
-test("names deliveries and extra emptyings in the list", () => {
-  const { html } = render({
+test("names deliveries and extra emptyings in the list", async () => {
+  const { html } = await render({
     change: (data) => {
       data.states[SV.food].attributes.pickups.push(
         { date: "2026-12-08", kind: "delivery" },
@@ -248,22 +294,22 @@ test("names deliveries and extra emptyings in the list", () => {
   assert.match(text, /Imorgon: Matavfall och Restavfall/);
 });
 
-test("hides containers, and shows them as a list or not at all", () => {
-  const hidden = render({ config: { hide: [SV.tank] } }).html();
+test("hides containers, and shows them as a list or not at all", async () => {
+  const hidden = (await render({ config: { hide: [SV.tank] } })).html();
   assert.ok(!hidden.includes(SV.tank));
   assert.doesNotMatch(textOf(hidden), /Tank 5 kbm/);
 
-  const list = render({ config: { layout: "list" } }).html();
+  const list = (await render({ config: { layout: "list" } })).html();
   assert.equal(list.match(/class="row"/g).length, 5);
   assert.equal(tiles(list).length, 0);
 
-  const none = render({ config: { layout: "none", show_banner: false, show_header: false } }).html();
+  const none = (await render({ config: { layout: "none", show_banner: false, show_header: false } })).html();
   assert.doesNotMatch(none, /class="(tile|row|banner|header)/);
   assert.match(none, /class="upcoming-day"/);
 });
 
-test("browses the month calendar and shows a day", () => {
-  const { root, html } = render({ language: "en", config: { show_calendar: true, upcoming: 0 } });
+test("browses the month calendar and shows a day", async () => {
+  const { root, html } = await render({ language: "en", config: { show_calendar: true, upcoming: 0 } });
   assert.match(textOf(html()), /December 2026/);
   // English weeks start on Sunday, like in the rest of Home Assistant.
   assert.match(textOf(html()), /December 2026 › S M T W T F S 29 30 1/);
@@ -288,17 +334,17 @@ test("browses the month calendar and shows a day", () => {
   assert.match(textOf(html()), /November 2026/);
 });
 
-test("starts the weeks on the day the user chose", () => {
-  const sv = textOf(render({ config: { show_calendar: true } }).html());
+test("starts the weeks on the day the user chose", async () => {
+  const sv = textOf((await render({ config: { show_calendar: true } })).html());
   assert.match(sv, /December 2026 › M T O T F L S 30 1 2/);
   const monday = textOf(
-    render({ language: "en", firstWeekday: "monday", config: { show_calendar: true } }).html()
+    (await render({ language: "en", firstWeekday: "monday", config: { show_calendar: true } })).html()
   );
   assert.match(monday, /December 2026 › M T W T F S S 30 1 2/);
 });
 
-test("opens the details of a container on a tap", () => {
-  const { card, root } = render();
+test("opens the details of a container on a tap", async () => {
+  const { card, root } = await render();
   click(root, {}, { entity: SV.paper });
   assert.equal(card.events.length, 1);
   assert.equal(card.events[0].type, "hass-more-info");
@@ -306,8 +352,8 @@ test("opens the details of a container on a tap", () => {
   assert.equal(card.events[0].composed, true);
 });
 
-test("draws again only when something it shows changes", () => {
-  const { card, root } = render();
+test("draws again only when something it shows changes", async () => {
+  const { card, root } = await render();
   assert.equal(root.renders, 1);
   card.hass = makeHass("sv");
   assert.equal(root.renders, 1);
@@ -325,43 +371,43 @@ test("draws again only when something it shows changes", () => {
   assert.equal(root.renders, 2);
 });
 
-test("escapes the names it shows", () => {
-  const text = render({
+test("escapes the names it shows", async () => {
+  const text = (await render({
     change: (data) => {
       data.states[SV.food].attributes.friendly_name = 'Exempelvägen 12a <img src=x onerror="alert(1)">';
     },
-  }).html();
+  })).html();
   assert.ok(!text.includes("<img src=x"));
   assert.ok(text.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"));
 });
 
-test("says when no address is set up, or a sensor is unavailable", () => {
-  const empty = render({ hass: { states: {}, entities: {}, devices: {}, language: "en" } }).html();
+test("says when no address is set up, or a sensor is unavailable", async () => {
+  const empty = (await render({ hass: { states: {}, entities: {}, devices: {}, language: "en" } })).html();
   assert.match(textOf(empty), /No address from SRV återvinning was found/);
 
   const text = textOf(
-    render({
+    (await render({
       change: (data) => {
         data.states[SV.paper].state = "unavailable";
         data.states[SV.paper].attributes = { ...data.states[SV.paper].attributes, pickups: [] };
       },
-    }).html()
+    })).html()
   );
   assert.match(text, /Pappers- och plastförpackningar Kärl 370 liter två fack Ej tillgänglig/);
 });
 
-test("falls back to English in other languages", () => {
-  const text = textOf(render({ hass: { ...makeHass("en"), language: "de", locale: { language: "de" } } }).html());
+test("falls back to English in other languages", async () => {
+  const text = textOf((await render({ hass: { ...makeHass("en"), language: "de", locale: { language: "de" } } })).html());
   assert.match(text, /Tomorrow: Food waste und Residual waste/);
 });
 
-test("shows the address the card is set to", () => {
+test("shows the address the card is set to", async () => {
   const hass = makeHass("sv", {
     change: (data) => {
       data.devices.address.name_by_user = "Sommarstugan";
     },
   });
-  const { registry } = load();
+  const { registry } = await load();
   const card = new (registry.get("srv-atervinning-card"))();
   assert.deepEqual({ ...registry.get("srv-atervinning-card").getStubConfig(hass) }, { device_id: "address" });
   card.setConfig({ device_id: "address", title: "Hemma" });
@@ -373,8 +419,8 @@ test("shows the address the card is set to", () => {
   assert.deepEqual({ ...card.getGridOptions() }, { columns: 12, min_columns: 6 });
 });
 
-test("shows one container on the bin card", () => {
-  const { html, registry } = render({ type: "srv-atervinning-bin-card", config: { entity: SV.tank } });
+test("shows one container on the bin card", async () => {
+  const { html, registry } = await render({ type: "srv-atervinning-bin-card", config: { entity: SV.tank } });
   assert.match(textOf(html()), /Slamtömning 4–10 jan\. 2027 · v\. 1 Om 4 veckor/);
   assert.ok(html().includes("closed-tank.svg"));
   assert.deepEqual(
@@ -382,15 +428,15 @@ test("shows one container on the bin card", () => {
     { entity: SV.food }
   );
 
-  const named = render({ type: "srv-atervinning-bin-card", config: { entity: SV.food, name: "Bruna" } });
+  const named = await render({ type: "srv-atervinning-bin-card", config: { entity: SV.food, name: "Bruna" } });
   assert.match(textOf(named.html()), /Bruna Tis 8 dec\. Imorgon/);
 
-  const none = render({ type: "srv-atervinning-bin-card", config: {} });
+  const none = await render({ type: "srv-atervinning-bin-card", config: {} });
   assert.match(textOf(none.html()), /Välj ett kärl/);
 });
 
-test("the editor of the card changes the settings", () => {
-  const { registry } = load();
+test("the editor of the card changes the settings", async () => {
+  const { registry } = await load();
   const editor = new (registry.get("srv-atervinning-card-editor"))();
   editor.setConfig({ type: "custom:srv-atervinning-card" });
   editor.hass = makeHass("sv");
@@ -420,8 +466,8 @@ test("the editor of the card changes the settings", () => {
   assert.equal(last().device_id, "address");
 });
 
-test("the editor keeps the field the user types in", () => {
-  const { registry } = load();
+test("the editor keeps the field the user types in", async () => {
+  const { registry } = await load();
   const editor = new (registry.get("srv-atervinning-card-editor"))();
   editor.setConfig({});
   editor.hass = makeHass("en");
@@ -436,8 +482,8 @@ test("the editor keeps the field the user types in", () => {
   assert.equal(editor.events.at(-1).detail.config.title, "Home");
 });
 
-test("the editor of the bin card lists every container", () => {
-  const { registry } = load();
+test("the editor of the bin card lists every container", async () => {
+  const { registry } = await load();
   const editor = new (registry.get("srv-atervinning-bin-card-editor"))();
   editor.setConfig({ entity: SV.paper });
   editor.hass = makeHass("sv");
