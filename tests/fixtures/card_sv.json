@@ -27,6 +27,12 @@
    "platform": "srv_atervinning",
    "translation_key": "pickup_tomorrow"
   },
+  "binary_sensor.exempelvagen_12a_hamtning_snart": {
+   "entity_id": "binary_sensor.exempelvagen_12a_hamtning_snart",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "pickup_soon"
+  },
   "calendar.exempelvagen_12a_hamtningar": {
    "entity_id": "calendar.exempelvagen_12a_hamtningar",
    "device_id": "address",
@@ -93,6 +99,16 @@
     "content_types": [],
     "wastes": [],
     "friendly_name": "Exempelvägen 12a Hämtning imorgon"
+   }
+  },
+  "binary_sensor.exempelvagen_12a_hamtning_snart": {
+   "entity_id": "binary_sensor.exempelvagen_12a_hamtning_snart",
+   "state": "off",
+   "attributes": {
+    "content_types": [],
+    "wastes": [],
+    "advance_days": 1,
+    "friendly_name": "Exempelvägen 12a Hämtning snart"
    }
   },
   "calendar.exempelvagen_12a_hamtningar": {

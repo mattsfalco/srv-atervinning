@@ -44,7 +44,7 @@ async def test_setup_and_unload(hass: HomeAssistant, entry: MockConfigEntry) -> 
     assert entry.state is ConfigEntryState.LOADED
     assert len(hass.states.async_entity_ids(DOMAIN)) == 0
     entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-    assert len(entities) == 10
+    assert len(entities) == 11
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

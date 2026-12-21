@@ -20,6 +20,9 @@ from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -35,6 +38,7 @@ from .api import (
     normalize_query,
 )
 from .const import (
+    CONF_ADVANCE_DAYS,
     CONF_CITY,
     CONF_CUSTOMER_ID,
     CONF_PICTURES,
@@ -42,9 +46,11 @@ from .const import (
     CONF_SELECTION,
     CONF_STREET,
     CONF_ZIP_CODE,
+    DEFAULT_ADVANCE_DAYS,
     DEFAULT_PICTURES,
     DOMAIN,
     LOGGER,
+    MAX_ADVANCE_DAYS,
 )
 from .migration import async_migrate_address
 from .models import Address, Container, Suggestion
@@ -365,7 +371,7 @@ class SrvConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class SrvOptionsFlow(OptionsFlowWithReload):
-    """Change how the entities look."""
+    """Change when to be reminded, and how the entities look."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -373,14 +379,31 @@ class SrvOptionsFlow(OptionsFlowWithReload):
         """Show the options."""
         if user_input is not None:
             return self.async_create_entry(data=user_input)
+        options = self.config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Required(CONF_PICTURES): BooleanSelector()}),
+                vol.Schema(
+                    {
+                        vol.Required(CONF_ADVANCE_DAYS): vol.All(
+                            NumberSelector(
+                                NumberSelectorConfig(
+                                    min=0,
+                                    max=MAX_ADVANCE_DAYS,
+                                    step=1,
+                                    mode=NumberSelectorMode.BOX,
+                                )
+                            ),
+                            vol.Coerce(int),
+                        ),
+                        vol.Required(CONF_PICTURES): BooleanSelector(),
+                    }
+                ),
                 {
-                    CONF_PICTURES: self.config_entry.options.get(
-                        CONF_PICTURES, DEFAULT_PICTURES
-                    )
+                    CONF_ADVANCE_DAYS: options.get(
+                        CONF_ADVANCE_DAYS, DEFAULT_ADVANCE_DAYS
+                    ),
+                    CONF_PICTURES: options.get(CONF_PICTURES, DEFAULT_PICTURES),
                 },
             ),
         )

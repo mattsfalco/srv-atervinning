@@ -12,6 +12,12 @@
         "state": {
           "on": "mdi:delete-alert"
         }
+      },
+      "pickup_soon": {
+        "default": "mdi:bell-outline",
+        "state": {
+          "on": "mdi:bell-ring"
+        }
       }
     },
     "calendar": {

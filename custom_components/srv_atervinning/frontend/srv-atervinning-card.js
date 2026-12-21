@@ -30,6 +30,7 @@ const CARD_STRINGS = {
     unavailable: "Unavailable",
     todayTitle: "Today: {names}",
     tomorrowTitle: "Tomorrow: {names}",
+    soonTitle: "{when}: {names}",
     windowTitle: "This week: {names}",
     binsBy6: "Put the bins out tonight: they should be at the pickup point by 06:00.",
     binsToday: "Put the bins out now: they should be at the pickup point by 06:00.",
@@ -58,7 +59,7 @@ const CARD_STRINGS = {
     tiles: "Tiles",
     list: "List",
     hidden: "Hidden",
-    showBanner: "Remind me the day before",
+    showBanner: "Show reminders",
     showCalendar: "Show a month calendar",
     upcomingCount: "Dates in the list (0 hides it)",
     containers: "Containers to show",
@@ -78,6 +79,7 @@ const CARD_STRINGS = {
     unavailable: "Ej tillg\u00e4nglig",
     todayTitle: "Idag: {names}",
     tomorrowTitle: "Imorgon: {names}",
+    soonTitle: "{when}: {names}",
     windowTitle: "Den h\u00e4r veckan: {names}",
     binsBy6: "St\u00e4ll ut k\u00e4rlen ikv\u00e4ll: de ska st\u00e5 vid h\u00e4mtst\u00e4llet senast kl. 06.00.",
     binsToday: "St\u00e4ll ut k\u00e4rlen nu: de ska st\u00e5 vid h\u00e4mtst\u00e4llet senast kl. 06.00.",
@@ -107,7 +109,7 @@ const CARD_STRINGS = {
     tiles: "Rutor",
     list: "Lista",
     hidden: "Dolda",
-    showBanner: "P\u00e5minn mig dagen innan",
+    showBanner: "Visa p\u00e5minnelser",
     showCalendar: "Visa en m\u00e5nadskalender",
     upcomingCount: "Datum i listan (0 d\u00f6ljer den)",
     containers: "K\u00e4rl att visa",
@@ -291,6 +293,18 @@ function containerStates(hass, device) {
   return found;
 }
 
+// How many days before a pickup to remind: the option of the integration,
+// which the binary sensor "Pickup soon" of the address tells.
+function advanceDays(hass, device) {
+  for (const [entityId, entry] of Object.entries((hass && hass.entities) || {})) {
+    if (!device || entry.device_id !== device.id || entry.translation_key !== "pickup_soon") continue;
+    const state = hass.states[entityId];
+    const days = state && state.attributes && state.attributes.advance_days;
+    if (Number.isInteger(days)) return days;
+  }
+  return 1;
+}
+
 // Everything the card shows about a container. The next emptying comes from
 // the list of pickups when there is one, so the card is right at midnight too.
 function containerView(state, device, today) {
@@ -365,19 +379,24 @@ function jobText(pickup, strings) {
   return "";
 }
 
-// The reminders above the containers: today, tomorrow, and windows that
-// have begun.
-function banners(views, today, hour, strings, locale) {
+// The reminders above the containers: today, tomorrow, the days after that when
+// the user wants to know earlier, and windows that have begun.
+function banners(views, today, hour, advance, strings, locale) {
   const list = new Intl.ListFormat ? new Intl.ListFormat(locale, { type: "conjunction" }) : null;
   const join = (names) => (list ? list.format(names) : names.join(", "));
   const tomorrow = addDays(today, 1);
   const groups = { today: [], tomorrow: [], window: [] };
+  const soon = new Map();
   for (const view of views) {
     const pickup = view.pickups.find((item) => !item.kind || item.kind === "emptying");
     if (!pickup) continue;
     if (pickup.date === today) groups.today.push({ view, pickup });
-    else if (pickup.date === tomorrow) groups.tomorrow.push({ view, pickup });
-    else if (pickup.date < today && pickup.last_day && pickup.last_day >= today) {
+    else if (pickup.date === tomorrow) {
+      if (advance >= 1) groups.tomorrow.push({ view, pickup });
+    } else if (pickup.date > today && daysBetween(today, pickup.date) <= advance) {
+      if (!soon.has(pickup.date)) soon.set(pickup.date, []);
+      soon.get(pickup.date).push({ view, pickup });
+    } else if (pickup.date < today && pickup.last_day && pickup.last_day >= today) {
       groups.window.push({ view, pickup });
     }
   }
@@ -406,6 +425,18 @@ function banners(views, today, hour, strings, locale) {
       }),
       text: advice(groups.tomorrow, strings.binsBy6),
       views: groups.tomorrow.map((item) => item.view),
+    });
+  }
+  for (const date of [...soon.keys()].sort()) {
+    const items = soon.get(date);
+    result.push({
+      tone: "soon",
+      title: format(strings.soonTitle, {
+        when: capitalize(countdown(daysBetween(today, date), strings, locale)),
+        names: join(items.map((item) => item.view.name)),
+      }),
+      text: capitalize(shortDate(date, today, locale)),
+      views: items.map((item) => item.view),
     });
   }
   if (groups.window.length) {
@@ -480,11 +511,11 @@ const CARD_STYLE = `
   .message { color: var(--secondary-text-color); }
 
   .banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--srv-green); color: #fff; }
-  .banner.window { background: color-mix(in srgb, #4974a5 16%, var(--card-background-color, #fff)); color: var(--primary-text-color); }
+  .banner.window, .banner.soon { background: color-mix(in srgb, #4974a5 16%, var(--card-background-color, #fff)); color: var(--primary-text-color); }
   .banner .pics { display: flex; flex: none; }
   .banner .pics .pic + .pic { margin-left: -14px; }
   .banner .pics .pic { box-shadow: 0 0 0 2px var(--srv-green); }
-  .banner.window .pics .pic { box-shadow: 0 0 0 2px var(--card-background-color, #fff); }
+  .banner.window .pics .pic, .banner.soon .pics .pic { box-shadow: 0 0 0 2px var(--card-background-color, #fff); }
   .banner-title { font-weight: 600; }
   .banner-text { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
 
@@ -667,11 +698,13 @@ class SrvAtervinningCard extends SrvBaseCard {
     const { today, hour } = clock(hass);
     const device = this._device();
     const states = containerStates(hass, device);
+    const advance = advanceDays(hass, device);
     const signature = JSON.stringify([
       locale,
       today,
       hour < 6,
       deviceName(device),
+      advance,
       states.map((state) => [state.entity_id, state.state, state.attributes]),
       this._monthOffset,
       this._selected,
@@ -696,7 +729,7 @@ class SrvAtervinningCard extends SrvBaseCard {
       });
 
     const parts = [];
-    if (config.show_banner) parts.push(this._bannerHtml(views, today, hour, strings, locale));
+    if (config.show_banner) parts.push(this._bannerHtml(views, today, hour, advance, strings, locale));
     if (config.layout === "tiles") parts.push(this._tilesHtml(views, today, strings, locale));
     if (config.layout === "list") parts.push(this._listHtml(views, today, strings, locale));
     if (config.upcoming > 0) parts.push(this._upcomingHtml(views, today, strings, locale));
@@ -715,8 +748,8 @@ class SrvAtervinningCard extends SrvBaseCard {
     };
   }
 
-  _bannerHtml(views, today, hour, strings, locale) {
-    return banners(views, today, hour, strings, locale)
+  _bannerHtml(views, today, hour, advance, strings, locale) {
+    return banners(views, today, hour, advance, strings, locale)
       .map(
         (banner) => `<div class="banner ${banner.tone}" role="status">
           <span class="pics">${banner.views.map((view) => pictureHtml(view, 44)).join("")}</span>

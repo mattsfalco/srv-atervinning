@@ -18,6 +18,7 @@ Every address becomes a device with these entities:
 | Food waste, Residual waste, … | Sensor (date) | One per container: its next emptying, or the first day of a window for sludge |
 | Pickup today | Binary sensor | On when something is emptied today |
 | Pickup tomorrow | Binary sensor | On the day before: time to put the bins out |
+| Pickup soon | Binary sensor | On from the day before a pickup through the day itself. Choose how many days ahead in the [options](#options) |
 | Pickups | Calendar | Every pickup as an all-day event, and the days a bin is delivered or taken back |
 | Schedule changes | Event | Fires when SRV moves a date, or adds or takes away a container |
 
@@ -95,6 +96,8 @@ To change the address, after a move or when your customer number changes, select
 
 ### Options
 
+**Days before a pickup to be reminded**: when **Pickup soon** turns on, and when the reminder on the card starts. 1 by default, the day before, and up to 14. With 0 the reminder is only shown on the day. **Pickup today** and **Pickup tomorrow** stay the same.
+
 **Show pictures of the containers**: the sensors of the containers show their drawing instead of an icon, in the entity list and on any card. On by default.
 
 ## Dashboard cards
@@ -118,7 +121,7 @@ hide:                  # optional, containers not to show
   - sensor.storgatan_1a_garden_waste
 ```
 
-The reminder shows the day before a pickup, on the day itself, and while a window for sludge is on:
+The reminder shows the day before a pickup, or [as many days before as you choose](#options), on the day itself, and while a window for sludge is on:
 
 | When | Reminder |
 | --- | --- |
@@ -126,6 +129,7 @@ The reminder shows the day before a pickup, on the day itself, and while a windo
 | The day before glass and metal | **Tomorrow: Glass and metal packaging.** Put the bins out tonight: they should be at the pickup point by 06:00. Hang the metal box on the glass bin. |
 | The day before a tank is emptied | **Tomorrow: Sludge emptying.** Make sure the lid is free and easy to reach from 06:00 on the first day. |
 | On the day | **Today: Food waste and Residual waste.** Before 06:00 it adds: Put the bins out now: they should be at the pickup point by 06:00. |
+| Earlier, if you chose more days in the [options](#options) | **In 3 days: Food waste and Residual waste.** Tue, Dec 8 |
 | During a window | **This week: Sludge emptying.** Emptied on any day up to and including Sun, Jan 10. |
 
 ### One container
@@ -226,7 +230,7 @@ actions:
 ## Good to know
 
 - SRV asks for the bins to be at the pickup point by 06:00 on the day. **Pickup tomorrow** is on all the day before, for a reminder in the evening.
-- Sludge is not emptied on a set day, but on some day within a window of one to four weeks. The sensor shows the first day, and stays on it until the window is over. **Pickup tomorrow** turns on the day before the window starts.
+- Sludge is not emptied on a set day, but on some day within a window of one to four weeks. The sensor shows the first day, and stays on it until the window is over. **Pickup tomorrow** turns on the day before the window starts, and **Pickup soon** stays on until the window is over.
 - The schedule is read every six hours. The countdowns move at midnight, without asking SRV again.
 - SRV lists about a year of dates, and adds new ones as time goes by. **Schedule changes** only fires for dates that move, not for new dates at the end.
 - The days a bin is delivered or taken back are in the calendar, but don't count as an emptying.

@@ -15,6 +15,12 @@
   }
  },
  "entities": {
+  "binary_sensor.exempelvagen_12a_pickup_soon": {
+   "entity_id": "binary_sensor.exempelvagen_12a_pickup_soon",
+   "device_id": "address",
+   "platform": "srv_atervinning",
+   "translation_key": "pickup_soon"
+  },
   "binary_sensor.exempelvagen_12a_pickup_today": {
    "entity_id": "binary_sensor.exempelvagen_12a_pickup_today",
    "device_id": "address",
@@ -77,6 +83,16 @@
   }
  },
  "states": {
+  "binary_sensor.exempelvagen_12a_pickup_soon": {
+   "entity_id": "binary_sensor.exempelvagen_12a_pickup_soon",
+   "state": "off",
+   "attributes": {
+    "content_types": [],
+    "wastes": [],
+    "advance_days": 1,
+    "friendly_name": "Exempelvägen 12a Pickup soon"
+   }
+  },
   "binary_sensor.exempelvagen_12a_pickup_today": {
    "entity_id": "binary_sensor.exempelvagen_12a_pickup_today",
    "state": "off",

@@ -243,6 +243,26 @@ test("asks for the metal box to be hung on the glass bin", async () => {
   assert.doesNotMatch(textOf((await render({ language: "en", now })).html()), /metal box/);
 });
 
+test("reminds as many days ahead as the integration is set to", async () => {
+  const remind = (days) => (data) => {
+    data.states["binary_sensor.exempelvagen_12a_pickup_soon"].attributes.advance_days = days;
+  };
+  const at = async (days, now) =>
+    textOf((await render({ language: "en", now, change: remind(days), config: { layout: "none", upcoming: 0 } })).html());
+  const twoDaysBefore = "2026-12-06T18:00:00+01:00";
+  assert.match(await at(2, twoDaysBefore), /In 2 days: Food waste and Residual waste Tue, Dec 8/);
+  assert.doesNotMatch(await at(2, twoDaysBefore), /Put the bins out/);
+  assert.doesNotMatch(await at(1, twoDaysBefore), /Food waste/);
+  // A reminder per day, the soonest first.
+  assert.match(
+    await at(9, twoDaysBefore),
+    /In 2 days: Food waste and Residual waste Tue, Dec 8 In 9 days: Paper and plastic packaging Tue, Dec 15/
+  );
+  // With 0 days there is only a reminder on the day itself.
+  assert.doesNotMatch(await at(0, "2026-12-07T18:00:00+01:00"), /Food waste/);
+  assert.match(await at(0, "2026-12-08T05:00:00+01:00"), /Today: Food waste/);
+});
+
 test("shows a window of days that has begun", async () => {
   const { html } = await render({ language: "en", now: "2027-01-06T10:00:00+01:00" });
   const text = textOf(html());

@@ -28,6 +28,7 @@ TANK = f"sensor.{PREFIX}_sludge_emptying_tank_5_kbm"
 SEPTIC = f"sensor.{PREFIX}_sludge_emptying_slamavskiljare_1_kbm"
 TODAY = f"binary_sensor.{PREFIX}_pickup_today"
 TOMORROW = f"binary_sensor.{PREFIX}_pickup_tomorrow"
+SOON = f"binary_sensor.{PREFIX}_pickup_soon"
 CALENDAR = f"calendar.{PREFIX}_pickups"
 EVENT = f"event.{PREFIX}_schedule_changes"
 
@@ -171,6 +172,51 @@ async def test_pickup_today_and_tomorrow(
     tomorrow = hass.states.get(TOMORROW)
     assert tomorrow.state == "on"
     assert tomorrow.attributes["content_types"] == ["Matavfall", "Restavfall"]
+
+
+@pytest.mark.parametrize(
+    ("options", "days"),
+    [
+        # The day before and the day itself, unless the user chose another number.
+        ({}, {"12-06": "off", "12-07": "on", "12-08": "on", "12-09": "off"}),
+        ({"advance_days": 0}, {"12-07": "off", "12-08": "on", "12-09": "off"}),
+        ({"advance_days": 3}, {"12-06": "on", "12-09": "off", "12-12": "on"}),
+    ],
+)
+async def test_pickup_soon(
+    hass: HomeAssistant,
+    srv_site: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    options: dict[str, Any],
+    days: dict[str, str],
+) -> None:
+    """Pickup soon is on from the chosen day through the day of the pickup."""
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(config_entry, options=options)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    seen = {}
+    for day in days:
+        freezer.move_to(f"2026-{day} 12:00:00+01:00")
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        seen[day] = hass.states.get(SOON).state
+    assert seen == days
+
+
+async def test_pickup_soon_during_a_window(
+    hass: HomeAssistant, entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """Sludge may be emptied on any day of its window, so soon stays on."""
+    freezer.move_to("2027-01-09 12:00:00+01:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    soon = hass.states.get(SOON)
+    assert soon.state == "on"
+    assert "sludge" in soon.attributes["wastes"]
+    assert hass.states.get(TODAY).state == "off"
+    assert hass.states.get(TOMORROW).state == "off"
 
 
 async def test_deliveries_are_not_emptyings(
