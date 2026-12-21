@@ -1,4 +1,7 @@
 # The newest Home Assistant the tests run against: 2026.10.
 pytest-homeassistant-custom-component==0.13.375
+# The version Home Assistant 2026.10 uses. The test plugin does not pin it, and
+# breaks with newer ones.
+habluetooth==7.1.2
 pytest-cov
 ruff==0.16.9

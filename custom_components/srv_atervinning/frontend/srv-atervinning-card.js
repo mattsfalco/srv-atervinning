@@ -8,7 +8,13 @@
  * srv-atervinning-bin-card  One container, for a sections dashboard.
  */
 
-const CARD_VERSION = "2.1.0";
+const CARD_VERSION = "2.1.1";
+
+// While it starts, the Home Assistant frontend replaces window.customElements
+// and HTMLElement with a polyfill for scoped registries. This file often runs
+// before that, and what is registered then is forgotten: the dashboard shows
+// "Configuration error". So wait for the app, before any class or define call.
+await customElements.whenDefined("home-assistant");
 
 const DOMAIN = "srv_atervinning";
 const IMAGES = `/${DOMAIN}/images`;
